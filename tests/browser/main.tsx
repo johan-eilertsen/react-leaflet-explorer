@@ -3,32 +3,48 @@ import { createRoot } from "react-dom/client";
 import { MapExplorer, type MapExplorerFeature } from "react-leaflet-explorer";
 import "react-leaflet-explorer/styles.css";
 
-const features: MapExplorerFeature[] = [{
+const route: MapExplorerFeature = {
   type: "Feature",
   properties: { id: "route", label: "Test route", type: "route" },
   geometry: { type: "LineString", coordinates: [[0, 0], [0.02, 0]] },
+};
+const area: MapExplorerFeature = {
+  type: "Feature",
+  properties: { id: "area", label: "Test area", type: "area", typeLabel: "Areas", searchText: "survey", description: "<b>Plain text</b>" },
+  geometry: { type: "Polygon", coordinates: [[[0, 0.01], [0.004, 0.01], [0.004, 0.014], [0, 0.014], [0, 0.01]]] },
+};
+const features: MapExplorerFeature[] = [route, area, {
+  ...area,
+  geometry: { type: "Polygon", coordinates: [[[0.01, 0.01], [0.014, 0.01], [0.014, 0.014], [0.01, 0.014], [0.01, 0.01]]] },
+}, {
+  type: "Feature",
+  properties: { id: "point", label: "Test point", type: "point", typeLabel: "Points", searchText: "survey" },
+  geometry: { type: "Point", coordinates: [0.01, 0.006] },
 }];
+const params = new URLSearchParams(location.search);
+const browse = params.has("browse");
+const browseFeatures = [{ ...route, properties: { ...route.properties, label: "" } }];
 const pathOptions = () => ({ weight: 2.5, color: "#315c40" });
 
 function Fixture() {
   const [mounted, setMounted] = useState(true);
-  const [selection, setSelection] = useState<string | null>(null);
+  const [selection, setSelection] = useState<string | null>(params.has("unknown-selection") ? "missing" : null);
   const [calls, setCalls] = useState(0);
   return <>
     <button onClick={() => { setMounted(!mounted); setSelection(null); }}>Toggle map</button>
     <button onClick={() => setSelection(null)}>Clear selection</button>
     <p role="status">{selection ?? "Nothing selected"}; callbacks: {calls}</p>
     {mounted && <MapExplorer
-      features={features}
+      features={params.has("empty") ? [] : browse ? browseFeatures : features}
       ariaLabel="Test map"
-      mode="browse"
+      mode={browse ? "browse" : undefined}
       tileUrl="/tiles/{z}/{x}/{y}.png"
       attribution="Test fixture"
-      lineHitAreaWidth={16}
+      lineHitAreaWidth={params.has("narrow-hit") ? 4 : 16}
       pathOptions={pathOptions}
       selectedId={selection}
       onSelect={(id) => { setSelection(id); setCalls((count) => count + 1); }}
-      style={{ height: 480, width: 800 }}
+      style={{ height: 480, width: "100%", maxWidth: 800 }}
     />}
   </>;
 }
