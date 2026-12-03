@@ -315,6 +315,7 @@ function ExplorerCombobox({
   labels: Pick<MapExplorerLabels, "search" | "searchPlaceholder" | "filter" | "reset" | "noResults">;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [scrollEdges, setScrollEdges] = useState({ top: false, bottom: false });
   const type = activeType.value;
@@ -362,6 +363,7 @@ function ExplorerCombobox({
           <Icon name="search" />
           <div className="map-explorer__input-slot">
             <Combobox.Input
+              ref={inputRef}
               aria-label={labels.search}
               placeholder={selected && !query ? "" : labels.searchPlaceholder}
             />
@@ -379,6 +381,9 @@ function ExplorerCombobox({
               onMouseDown={(event) => event.preventDefault()}
               onClick={(event) => {
                 event.stopPropagation();
+                if (event.currentTarget.ownerDocument.activeElement === event.currentTarget) {
+                  inputRef.current?.focus({ preventScroll: true });
+                }
                 onReset();
               }}
               aria-label={labels.reset}

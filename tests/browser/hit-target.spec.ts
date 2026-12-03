@@ -26,6 +26,7 @@ test("the packed component selects beside a thin line, rejects misses and cleans
   await page.route("**/tiles/**", (route) => route.fulfill({ contentType: "image/png", body: tile }));
   await page.goto("/?browse");
   await expect(page.getByRole("combobox")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Reset filters" })).toHaveCount(0);
   const status = page.getByRole("status");
   await expect(page.getByRole("application", { name: "Test map" })).toBeVisible();
   await expect(page.locator("path.leaflet-interactive")).toHaveCount(2);
@@ -92,10 +93,46 @@ for (const [layout, viewport] of Object.entries({ desktop: { width: 1000, height
     await expect(selection).toHaveText("Nothing selected; callbacks: 2");
     await expect(page.getByRole("heading", { name: "Test area" })).toHaveCount(0);
     await expect(search).toHaveValue("");
+    await expect(search).toBeFocused();
     await expect(page.getByText("3 results", { exact: true })).toBeVisible();
     expect(errors).toEqual([]);
   });
 }
+
+test("keyboard reset returns focus to search without changing host focus on updates", async ({ page }) => {
+  await page.route("**/tiles/**", (route) => route.fulfill({ contentType: "image/png", body: tile }));
+  await page.goto("/");
+  const search = page.getByRole("combobox", { name: "Search map features" });
+  const reset = page.getByRole("button", { name: "Reset filters" });
+  const selection = page.getByRole("status").filter({ hasText: "callbacks:" });
+
+  await search.focus();
+  await page.keyboard.type("Test area");
+  await expect(page.getByRole("option", { name: "Test area Areas" })).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(selection).toHaveText("area; callbacks: 1");
+
+  await page.keyboard.press("Tab");
+  await expect(reset).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(selection).toHaveText("Nothing selected; callbacks: 2");
+  await expect(reset).toHaveCount(0);
+  await expect(search).toBeFocused({ timeout: 1500 });
+
+  await page.keyboard.type("Test point");
+  await expect(search).toHaveValue("Test point");
+  await expect(page.getByRole("option", { name: "Test point Points" })).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(selection).toHaveText("point; callbacks: 3");
+
+  const clear = page.getByRole("button", { name: "Clear selection" });
+  await clear.click();
+  await expect(reset).toHaveCount(0);
+  await expect(clear).toBeFocused();
+  await expect(selection).toHaveText("Nothing selected; callbacks: 3");
+});
 
 test("a smaller configured hit area does not select at the wider hit distance", async ({ page }) => {
   await page.route("**/tiles/**", (route) => route.fulfill({ contentType: "image/png", body: tile }));
