@@ -335,6 +335,7 @@ function ExplorerCombobox({
   return (
     <Combobox.Root<MapExplorerFeature>
       items={features}
+      filter={null}
       value={null}
       inputValue={query}
       onInputValueChange={(value, eventDetails) => {
