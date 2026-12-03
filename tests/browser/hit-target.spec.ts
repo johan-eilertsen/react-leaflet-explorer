@@ -197,3 +197,59 @@ test("map labels and hover labels display literal text", async ({ page }) => {
   await page.mouse.move(point.x, point.y);
   await expect(page.locator(".map-explorer__hover-tooltip--visible")).toHaveText("<b>Route label</b>");
 });
+
+for (const explicit of [false, true]) {
+  test(`a host update keeps ${explicit ? "explicit" : "derived"} type choices consistent`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.route("**/tiles/**", (route) => route.fulfill({ contentType: "image/png", body: tile }));
+    await page.goto(explicit ? "/?update-data&explicit-types" : "/?update-data");
+    const search = page.getByRole("combobox", { name: "Search map features" });
+    const events = page.getByRole("status", { name: "Selection events" });
+    const active = page.locator(".map-explorer__active-filter");
+    const count = page.locator(".map-explorer__result-count");
+    await expect(count).toHaveText("2 results");
+    await search.fill("Test tree");
+    await page.getByRole("button", { name: "Trees", exact: true }).click();
+    await page.getByRole("option", { name: "Test tree Trees" }).click();
+    await expect(page.getByRole("heading", { name: "Test tree" })).toBeVisible();
+    await expect(events).toHaveText('["tree"]');
+
+    await page.getByRole("button", { name: "Rename tree" }).click();
+    await expect(page.getByRole("heading", { name: "Renamed tree" })).toBeVisible();
+    await expect(active).toHaveText("Trees");
+    await expect(count).toHaveText("1 results");
+    await search.click();
+    await expect(page.getByRole("button", { name: "Trees", exact: true, pressed: true })).toBeVisible();
+    await expect(page.getByRole("option", { name: "Renamed tree Trees" })).toBeVisible();
+    await search.press("Escape");
+    await expect(events).toHaveText('["tree"]');
+
+    await page.getByRole("button", { name: "Remove tree" }).click();
+    await expect(page.getByRole("complementary", { name: "Selected feature" })).toHaveCount(0);
+    await expect(events).toHaveText('["tree"]');
+    await expect(active).toHaveText(explicit ? "Trees" : "All types");
+    await expect(count).toHaveText(explicit ? "0 results" : "1 results");
+    await search.click();
+    await expect(page.getByRole("button", { name: explicit ? "Trees" : "All types", exact: true, pressed: true })).toBeVisible();
+    const benchOption = page.getByRole("option", { name: "Test bench Benches" });
+    if (explicit) {
+      await expect(benchOption).toHaveCount(0);
+      await expect(page.getByText("No features match your search.", { exact: true }).first()).toBeVisible();
+      await search.press("Escape");
+      await page.getByRole("button", { name: "Reset filters" }).click();
+      await expect(events).toHaveText('["tree",null]');
+      await expect(active).toHaveText("All types");
+      await expect(count).toHaveText("1 results");
+      await search.click();
+    } else {
+      await expect(page.getByRole("button", { name: "Trees", exact: true })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Reset filters" })).toHaveCount(0);
+    }
+    await expect(benchOption).toBeVisible();
+    await benchOption.click();
+    await expect(page.getByRole("heading", { name: "Test bench" })).toBeVisible();
+    await expect(events).toHaveText(explicit ? '["tree",null,"bench"]' : '["tree","bench"]');
+    expect(errors).toEqual([]);
+  });
+}
