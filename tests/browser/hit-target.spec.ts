@@ -24,11 +24,16 @@ test("the packed component selects beside a thin line, rejects misses and cleans
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.route("**/tiles/**", (route) => route.fulfill({ contentType: "image/png", body: tile }));
-  await page.goto("/");
+  await page.goto("/?browse");
+  await expect(page.getByRole("combobox")).toHaveCount(0);
   const status = page.getByRole("status");
   await expect(page.getByRole("application", { name: "Test map" })).toBeVisible();
   await expect(page.locator("path.leaflet-interactive")).toHaveCount(2);
   await expect(status).toHaveText("Nothing selected; callbacks: 0");
+
+  const hitArea = page.locator("path.map-explorer__line-hit-area");
+  await expect(hitArea).toHaveCSS("stroke-opacity", "0");
+  await expect(hitArea).toHaveCSS("fill", "none");
 
   const miss = await pointBesideLine(page, 12);
   await page.mouse.click(miss.x, miss.y);
@@ -50,4 +55,89 @@ test("the packed component selects beside a thin line, rejects misses and cleans
   await page.mouse.click(remountedHit.x, remountedHit.y);
   await expect(status).toHaveText("route; callbacks: 2");
   expect(errors).toEqual([]);
+});
+
+for (const [layout, viewport] of Object.entries({ desktop: { width: 1000, height: 700 }, narrow: { width: 390, height: 844 } })) {
+  test(`the packed explorer searches, filters, selects and resets on ${layout}`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (entry) => { if (entry.type() === "error") errors.push(entry.text()); });
+    await page.setViewportSize(viewport);
+    await page.route("**/tiles/**", (route) => route.fulfill({ contentType: "image/png", body: tile }));
+    await page.goto("/");
+    const search = page.getByRole("combobox", { name: "Search map features" });
+    const selection = page.getByRole("status").filter({ hasText: "callbacks:" });
+    await expect(page.getByText("3 results", { exact: true })).toBeVisible();
+    await search.click();
+    await expect(search).toBeFocused();
+    await search.fill("absent");
+    await expect(page.getByText("No features match your search.", { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("option")).toHaveCount(0);
+    await search.fill("SURVEY");
+    await expect(page.getByRole("option")).toHaveCount(2);
+    await page.getByRole("button", { name: "Areas", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Areas", pressed: true })).toBeVisible();
+    await expect(page.getByRole("option")).toHaveCount(1);
+    await expect(search).toBeFocused();
+    await search.press("Escape");
+    await expect(search).toBeFocused();
+    await search.click();
+    await page.getByRole("option", { name: "Test area Areas" }).click();
+    await expect(selection).toHaveText("area; callbacks: 1");
+    await expect(page.getByRole("heading", { name: "Test area" })).toBeVisible();
+    await expect(page.getByText("<b>Plain text</b>", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Reset filters" }).click();
+    await expect(selection).toHaveText("Nothing selected; callbacks: 2");
+    await expect(page.getByRole("heading", { name: "Test area" })).toHaveCount(0);
+    await expect(search).toHaveValue("");
+    await expect(page.getByText("3 results", { exact: true })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
+
+test("a smaller configured hit area does not select at the wider hit distance", async ({ page }) => {
+  await page.route("**/tiles/**", (route) => route.fulfill({ contentType: "image/png", body: tile }));
+  await page.goto("/?browse&narrow-hit");
+  await expect(page.locator("path.leaflet-interactive")).toHaveCount(2);
+  const status = page.getByRole("status");
+  const miss = await pointBesideLine(page, 6);
+  await page.mouse.click(miss.x, miss.y);
+  await expect(status).toHaveText("Nothing selected; callbacks: 0");
+  const hit = await pointBesideLine(page, 0);
+  await page.mouse.click(hit.x, hit.y);
+  await expect(status).toHaveText("route; callbacks: 1");
+});
+
+test("browse mode can zoom, pan and leave fullscreen without selecting", async ({ page }) => {
+  await page.route("**/tiles/**", (route) => route.fulfill({ contentType: "image/png", body: tile }));
+  await page.goto("/?browse");
+  const line = page.locator("path.leaflet-interactive:not(.map-explorer__line-hit-area)");
+  await expect(line).toBeAttached();
+  const width = () => line.evaluate((path) => path.getBoundingClientRect().width);
+  const initialWidth = await width();
+  await page.getByRole("button", { name: "Zoom in" }).press("Enter");
+  await expect.poll(width).toBeGreaterThan(initialWidth);
+  const midpoint = await pointBesideLine(page, 0);
+  await page.mouse.move(midpoint.x, midpoint.y + 50);
+  await page.mouse.down();
+  await page.mouse.move(midpoint.x + 70, midpoint.y + 50, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(async () => (await pointBesideLine(page, 0)).x).toBeGreaterThan(midpoint.x + 30);
+  await page.getByRole("button", { name: "Open map in fullscreen" }).click();
+  await expect(page.getByRole("button", { name: "Exit fullscreen" })).toBeVisible();
+  await page.getByRole("button", { name: "Exit fullscreen" }).click();
+  await expect(page.getByRole("button", { name: "Open map in fullscreen" })).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("Nothing selected; callbacks: 0");
+});
+
+test("empty data and an unknown controlled ID do not open a selection", async ({ page }) => {
+  await page.route("**/tiles/**", (route) => route.fulfill({ contentType: "image/png", body: tile }));
+  await page.goto("/?empty");
+  await expect(page.getByText("0 results", { exact: true })).toBeVisible();
+  await expect(page.getByText("No features match your search.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Selected feature" })).toHaveCount(0);
+  await page.goto("/?unknown-selection");
+  await expect(page.getByText("3 results", { exact: true })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Selected feature" })).toHaveCount(0);
+  await expect(page.getByRole("status")).toHaveText("missing; callbacks: 0");
 });

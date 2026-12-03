@@ -211,11 +211,14 @@ Chrome with `npx playwright install chrome` and run `npm run test:browser`.
 
 The browser command builds the package, creates a local npm tarball without
 publishing, and serves its extracted public exports in a small repository-owned
-fixture. It clicks 6 pixels beside a 2.5-pixel line with a 16-pixel hit area,
-checks that a 12-pixel miss does not select, and unmounts/remounts the map to
-check cleanup. Tiles are local test responses; no live map service or private
-consumer checkout is needed. The server removes the tarball and extracted files
-when Playwright stops it. `npm test` remains the fast unit-test command.
+fixture. It checks pointer hit and miss distances for two line-hit widths,
+mount cleanup, and zoom, pan and fullscreen in browse mode. It also exercises
+search, type filtering, multipart results, selection and reset on desktop and
+a narrow viewport, using synthetic polygon, point and line features. Browse
+mode does not provide keyboard selection of individual unnamed geometries.
+Tiles are local test responses; no live map service or private consumer
+checkout is needed. The server removes the tarball and extracted files when
+Playwright stops it. `npm test` remains the fast unit-test command.
 
 ## Project management
 
