@@ -173,6 +173,12 @@ const defaultLabels: MapExplorerLabels = {
 const defaultCenter: [number, number] = [0, 0];
 const noEditableFeatureIds: string[] = [];
 
+function tooltipText(text: string) {
+  const element = document.createElement("span");
+  element.textContent = text;
+  return element;
+}
+
 function defaultPathOptions(_feature: MapExplorerFeature, selected: boolean): PathOptions {
   return {
     color: selected ? "var(--map-explorer-selected)" : "var(--map-explorer-line)",
@@ -793,7 +799,7 @@ export function MapCanvas({
         closeTooltipTimerRef.current = cancelTooltipClose(closeTooltipTimerRef.current);
         if (tooltipFrameRef.current !== null) cancelAnimationFrame(tooltipFrameRef.current);
         hoveredFeatureRef.current = feature;
-        tooltip.setContent(feature.properties.label).setLatLng(event.latlng);
+        tooltip.setContent(tooltipText(feature.properties.label)).setLatLng(event.latlng);
         if (!map.hasLayer(tooltip)) tooltip.addTo(map);
         tooltipFrameRef.current = requestAnimationFrame(() => {
           tooltip.getElement()?.classList.add("map-explorer__hover-tooltip--visible");
@@ -912,8 +918,8 @@ export function MapCanvas({
       labels,
       ({ entry }) => entry.feature.properties.id,
       ({ entry, text }) => L.tooltip({ permanent: true, direction: "center", className: "map-explorer__feature-label", interactive: false, opacity: 1 })
-        .setLatLng(entry.bounds.getCenter()).setContent(text).addTo(map),
-      (label, { entry, text }) => { label.setLatLng(entry.bounds.getCenter()).setContent(text); },
+        .setLatLng(entry.bounds.getCenter()).setContent(tooltipText(text)).addTo(map),
+      (label, { entry, text }) => { label.setLatLng(entry.bounds.getCenter()).setContent(tooltipText(text)); },
       (label) => { label.remove(); },
     );
   }, [features, mapLabel, ready]);

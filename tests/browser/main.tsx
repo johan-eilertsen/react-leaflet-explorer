@@ -23,6 +23,9 @@ const features: MapExplorerFeature[] = [route, area, {
 }];
 const params = new URLSearchParams(location.search);
 const browse = params.has("browse");
+const labelExample = "<b>Route label</b>";
+const labelFeatures = [{ ...route, properties: { ...route.properties, label: labelExample } }];
+const mapLabel = () => labelExample;
 const browseFeatures = [{ ...route, properties: { ...route.properties, label: "" } }];
 const pathOptions = () => ({ weight: 2.5, color: "#315c40" });
 
@@ -37,7 +40,7 @@ function Fixture() {
     <p role="status">{selection ?? "Nothing selected"}; callbacks: {calls}</p>
     {params.has("viewport") && <output aria-label="Visible IDs">{[...visibleIds].sort().join(", ")}</output>}
     {mounted && <MapExplorer
-      features={params.has("empty") ? [] : browse ? browseFeatures : features}
+      features={params.has("empty") ? [] : browse ? browseFeatures : params.has("labels") ? labelFeatures : features}
       ariaLabel="Test map"
       mode={browse ? "browse" : undefined}
       tileUrl="/tiles/{z}/{x}/{y}.png"
@@ -45,6 +48,7 @@ function Fixture() {
       lineHitAreaWidth={params.has("narrow-hit") ? 4 : 16}
       pathOptions={pathOptions}
       selectedId={selection}
+      mapLabel={params.has("labels") ? mapLabel : undefined}
       onViewportChange={params.has("viewport") ? setVisibleIds : undefined}
       onSelect={(id) => { setSelection(id); setCalls((count) => count + 1); }}
       style={{ height: 480, width: "100%", maxWidth: 800 }}
