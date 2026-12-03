@@ -133,7 +133,7 @@ consuming application: the explorer expects valid geometry and the required
 metadata; it does not validate or repair arbitrary GeoJSON. Custom renderers
 and tile URLs remain the consuming application’s responsibility.
 
-The explorer derives its type filters from the data. Pass `filters` to control their order and labels. Search, type filters and reset share one combobox. The result count covers unique features in the current viewport.
+The explorer derives its type filters from the data. Pass `filters` to control their order and labels. If a selected type is no longer offered, the explorer shows results for all types. An explicitly offered type can remain active with no matches. Search, type filters and reset share one combobox. The result count covers unique features in the current viewport.
 
 Selecting a feature preserves the current zoom. The map pans only when the selected feature is outside the viewport. Hover labels reuse one tooltip, so the map shows only the label under the pointer.
 

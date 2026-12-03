@@ -29,6 +29,41 @@ const mapLabel = () => labelExample;
 const browseFeatures = [{ ...route, properties: { ...route.properties, label: "" } }];
 const pathOptions = () => ({ weight: 2.5, color: "#315c40" });
 
+const tree: MapExplorerFeature = {
+  type: "Feature",
+  properties: { id: "tree", label: "Test tree", type: "tree", typeLabel: "Trees" },
+  geometry: { type: "Point", coordinates: [0, 0.001] },
+};
+const bench: MapExplorerFeature = {
+  type: "Feature",
+  properties: { id: "bench", label: "Test bench", type: "bench", typeLabel: "Benches" },
+  geometry: { type: "Point", coordinates: [0.001, 0] },
+};
+const explicitFilters = [{ value: "tree", label: "Trees" }, { value: "bench", label: "Benches" }];
+
+function UpdatingFixture() {
+  const [features, setFeatures] = useState([tree, bench]);
+  const [selection, setSelection] = useState<string | null>(null);
+  const [events, setEvents] = useState<(string | null)[]>([]);
+  return <>
+    <button onClick={() => setFeatures([{
+      ...tree, properties: { ...tree.properties, label: "Renamed tree" },
+    }, bench])}>Rename tree</button>
+    <button onClick={() => { setFeatures([bench]); setSelection(null); }}>Remove tree</button>
+    <output aria-label="Selection events">{JSON.stringify(events)}</output>
+    <MapExplorer
+      features={features}
+      filters={params.has("explicit-types") ? explicitFilters : undefined}
+      selectedId={selection}
+      onSelect={(id) => { setSelection(id); setEvents((prior) => [...prior, id]); }}
+      ariaLabel="Test map"
+      tileUrl="/tiles/{z}/{x}/{y}.png"
+      attribution="Test fixture"
+      style={{ height: 480, width: "100%", maxWidth: 800 }}
+    />
+  </>;
+}
+
 function Fixture() {
   const [mounted, setMounted] = useState(true);
   const [selection, setSelection] = useState<string | null>(params.has("unknown-selection") ? "missing" : null);
@@ -56,4 +91,4 @@ function Fixture() {
   </>;
 }
 
-createRoot(document.getElementById("root")!).render(<Fixture />);
+createRoot(document.getElementById("root")!).render(params.has("update-data") ? <UpdatingFixture /> : <Fixture />);

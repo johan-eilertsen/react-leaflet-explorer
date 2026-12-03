@@ -297,7 +297,7 @@ function ExplorerCombobox({
   onQueryChange,
   onSelect,
   selectedId,
-  type,
+  activeType,
   typeOptions,
   onTypeChange,
   onReset,
@@ -308,7 +308,7 @@ function ExplorerCombobox({
   onQueryChange: (value: string) => void;
   onSelect: (id: string) => void;
   selectedId: string | null;
-  type: string | null;
+  activeType: MapExplorerTypeOption;
   typeOptions: MapExplorerTypeOption[];
   onTypeChange: (value: string | null) => void;
   onReset: () => void;
@@ -317,7 +317,7 @@ function ExplorerCombobox({
   const containerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [scrollEdges, setScrollEdges] = useState({ top: false, bottom: false });
-  const activeType = typeOptions.find((option) => option.value === type) ?? typeOptions[0];
+  const type = activeType.value;
   const selected = features.find((feature) => feature.properties.id === selectedId) ?? null;
   const hasActiveChoice = query.length > 0 || type !== null || selectedId !== null;
   const updateScrollEdges = useCallback(() => {
@@ -478,7 +478,7 @@ export function MapExplorer({
   const [internalSelectedId, setInternalSelectedId] = useState(defaultSelectedId);
   const selectedId = controlledSelectedId === undefined ? internalSelectedId : controlledSelectedId;
   const [query, setQuery] = useState("");
-  const [type, setType] = useState<string | null>(null);
+  const [requestedType, setRequestedType] = useState<string | null>(null);
   const [viewportIds, setViewportIds] = useState<string[] | null>(null);
   const viewportIdsRef = useRef<string[] | null>(null);
   const typeOptions = useMemo(() => {
@@ -487,8 +487,9 @@ export function MapExplorer({
     for (const feature of features) types.set(feature.properties.type, feature.properties.typeLabel ?? feature.properties.type);
     return [{ value: null, label: labels.allTypes }, ...[...types].map(([value, label]) => ({ value, label }))];
   }, [features, filters, labels.allTypes]);
+  const activeType = typeOptions.find((option) => option.value === requestedType) ?? typeOptions[0];
   const searchIndex = useMemo(() => buildMapSearchIndex(features), [features]);
-  const visibleRecords = useMemo(() => filterMapSearchIndex(searchIndex, query, type), [query, searchIndex, type]);
+  const visibleRecords = useMemo(() => filterMapSearchIndex(searchIndex, query, activeType.value), [query, searchIndex, activeType.value]);
   const visibleIds = useMemo(() => new Set(visibleRecords.map((record) => record.id)), [visibleRecords]);
   const visibleFeatures = useMemo(
     () => features.filter((feature) => visibleIds.has(feature.properties.id)),
@@ -507,9 +508,9 @@ export function MapExplorer({
     if (controlledSelectedId === undefined) setInternalSelectedId(id);
     onSelect?.(id);
   }, [controlledSelectedId, onSelect]);
-  const reset = () => { setQuery(""); setType(null); setSelected(null); };
+  const reset = () => { setQuery(""); setRequestedType(null); setSelected(null); };
   const changeType = (nextType: string | null) => {
-    setType(nextType);
+    setRequestedType(nextType);
     if (selected && nextType !== null && selected.properties.type !== nextType) setSelected(null);
   };
 
@@ -544,7 +545,7 @@ export function MapExplorer({
                 onQueryChange={setQuery}
                 onSelect={setSelected}
                 selectedId={selectedId}
-                type={type}
+                activeType={activeType}
                 typeOptions={typeOptions}
                 onTypeChange={changeType}
                 onReset={reset}
