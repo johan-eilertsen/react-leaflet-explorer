@@ -187,3 +187,13 @@ test("keyboard selection works for an alias without a type filter", async ({ pag
   await expect(page.getByRole("status").filter({ hasText: "callbacks:" })).toHaveText("area; callbacks: 1");
   await expect(page.getByRole("heading", { name: "Test area" })).toBeVisible();
 });
+
+test("map labels and hover labels display literal text", async ({ page }) => {
+  await page.route("**/tiles/**", (route) => route.fulfill({ contentType: "image/png", body: tile }));
+  await page.goto("/?labels");
+  const label = page.locator(".map-explorer__feature-label");
+  await expect(label).toHaveText("<b>Route label</b>");
+  const point = await pointBesideLine(page, 0);
+  await page.mouse.move(point.x, point.y);
+  await expect(page.locator(".map-explorer__hover-tooltip--visible")).toHaveText("<b>Route label</b>");
+});
