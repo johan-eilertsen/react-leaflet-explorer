@@ -75,14 +75,16 @@ for (const [layout, viewport] of Object.entries({ desktop: { width: 1000, height
     await expect(page.getByRole("option")).toHaveCount(0);
     await search.fill("SURVEY");
     await expect(page.getByRole("option")).toHaveCount(2);
+    await expect(page.getByText("No features match your search.", { exact: true })).toBeHidden();
     await page.getByRole("button", { name: "Areas", exact: true }).click();
     await expect(page.getByRole("button", { name: "Areas", pressed: true })).toBeVisible();
     await expect(page.getByRole("option")).toHaveCount(1);
     await expect(search).toBeFocused();
-    await search.press("Escape");
-    await expect(search).toBeFocused();
-    await search.click();
-    await page.getByRole("option", { name: "Test area Areas" }).click();
+    await search.press("ArrowDown");
+    await expect(search).toHaveAttribute("aria-activedescendant", /.+/);
+    await expect(page.getByRole("option", { name: "Test area Areas" })).toBeVisible();
+    await expect(page.getByText("No features match your search.", { exact: true })).toBeHidden();
+    await search.press("Enter");
     await expect(selection).toHaveText("area; callbacks: 1");
     await expect(page.getByRole("heading", { name: "Test area" })).toBeVisible();
     await expect(page.getByText("<b>Plain text</b>", { exact: true })).toBeVisible();
@@ -140,4 +142,48 @@ test("empty data and an unknown controlled ID do not open a selection", async ({
   await expect(page.getByText("3 results", { exact: true })).toBeVisible();
   await expect(page.getByRole("complementary", { name: "Selected feature" })).toHaveCount(0);
   await expect(page.getByRole("status")).toHaveText("missing; callbacks: 0");
+});
+
+test("panning across the map edge updates visible IDs and restores them on return", async ({ page }) => {
+  await page.route("**/tiles/**", (route) => route.fulfill({ contentType: "image/png", body: tile }));
+  await page.goto("/?viewport");
+  const ids = page.getByRole("status", { name: "Visible IDs" });
+  await expect(ids).toHaveText("area, point, route");
+  await expect(page.getByText("3 results", { exact: true })).toBeVisible();
+  const map = page.getByRole("application", { name: "Test map" });
+  await map.hover();
+  await page.mouse.wheel(900, 0);
+  await expect(ids).toHaveText("");
+  await expect(page.getByText("0 results", { exact: true })).toBeVisible();
+  await page.mouse.wheel(-900, 0);
+  await expect(ids).toHaveText("area, point, route");
+  await expect(page.getByText("3 results", { exact: true })).toBeVisible();
+});
+
+test.describe("touch browse", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("tapping an unnamed line selects it under reduced motion", async ({ page }) => {
+    await page.route("**/tiles/**", (route) => route.fulfill({ contentType: "image/png", body: tile }));
+    await page.goto("/?browse");
+    await expect(page.getByRole("combobox")).toHaveCount(0);
+    const surface = page.getByRole("region", { name: "Test map" });
+    await expect.poll(() => surface.evaluate((element) => getComputedStyle(element).getPropertyValue("--map-explorer-duration-map-zoom").trim())).toBe("0ms");
+    const hit = await pointBesideLine(page, 6);
+    await page.touchscreen.tap(hit.x, hit.y);
+    await expect(page.getByRole("status")).toHaveText("route; callbacks: 1");
+  });
+});
+
+test("keyboard selection works for an alias without a type filter", async ({ page }) => {
+  await page.route("**/tiles/**", (route) => route.fulfill({ contentType: "image/png", body: tile }));
+  await page.goto("/");
+  const search = page.getByRole("combobox", { name: "Search map features" });
+  await search.fill("SURVEY");
+  await expect(page.getByRole("option")).toHaveCount(2);
+  await search.press("ArrowDown");
+  await expect(search).toHaveAttribute("aria-activedescendant", /.+/);
+  await search.press("Enter");
+  await expect(page.getByRole("status").filter({ hasText: "callbacks:" })).toHaveText("area; callbacks: 1");
+  await expect(page.getByRole("heading", { name: "Test area" })).toBeVisible();
 });

@@ -30,10 +30,12 @@ function Fixture() {
   const [mounted, setMounted] = useState(true);
   const [selection, setSelection] = useState<string | null>(params.has("unknown-selection") ? "missing" : null);
   const [calls, setCalls] = useState(0);
+  const [visibleIds, setVisibleIds] = useState<string[]>([]);
   return <>
     <button onClick={() => { setMounted(!mounted); setSelection(null); }}>Toggle map</button>
     <button onClick={() => setSelection(null)}>Clear selection</button>
     <p role="status">{selection ?? "Nothing selected"}; callbacks: {calls}</p>
+    {params.has("viewport") && <output aria-label="Visible IDs">{[...visibleIds].sort().join(", ")}</output>}
     {mounted && <MapExplorer
       features={params.has("empty") ? [] : browse ? browseFeatures : features}
       ariaLabel="Test map"
@@ -43,6 +45,7 @@ function Fixture() {
       lineHitAreaWidth={params.has("narrow-hit") ? 4 : 16}
       pathOptions={pathOptions}
       selectedId={selection}
+      onViewportChange={params.has("viewport") ? setVisibleIds : undefined}
       onSelect={(id) => { setSelection(id); setCalls((count) => count + 1); }}
       style={{ height: 480, width: "100%", maxWidth: 800 }}
     />}
