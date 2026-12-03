@@ -4,36 +4,106 @@
 
 The package contains no application data or product styling. Its semantic CSS variables let each application supply its own theme.
 
-## Install
+## Quick start: published package
+
+In an empty directory, use Node.js 26.13.0 and npm 11.20.0 for this Vite
+example. These are the example's tested tools, not minimum package requirements.
+In an existing React app, keep its compatible React and React DOM versions and
+install only the dependencies it lacks.
 
 ```sh
-npm install react-leaflet-explorer leaflet
+npm init -y
+npm install --save-exact react-leaflet-explorer@0.6.1 leaflet@1.9.4 react@19.3.1 react-dom@19.3.1
+npm install --save-exact -D vite@8.3.5 typescript@6.0.3 @types/react@19.3.0 @types/react-dom@19.3.0 @types/leaflet@1.9.22
 ```
 
-Import the component and its complete base stylesheet once:
+Create `index.html`:
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Synthetic map</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/main.tsx"></script>
+  </body>
+</html>
+```
+
+Create `main.tsx`:
 
 ```tsx
-import { MapExplorer } from "react-leaflet-explorer";
+import { createRoot } from "react-dom/client";
+import { MapExplorer, type MapExplorerFeature } from "react-leaflet-explorer";
 import "react-leaflet-explorer/styles.css";
 
-export function AssetsMap() {
-  return (
-    <MapExplorer
-      ariaLabel="Asset map"
-      features={assets}
-      labels={{
-        search: "Search assets",
-        searchPlaceholder: "Search by asset name or identifier",
-        filter: "Filter by asset type",
-        allTypes: "All assets",
-      }}
-      onSelect={(id) => console.log(id)}
-    />
-  );
-}
+const features: MapExplorerFeature[] = [{
+  type: "Feature",
+  properties: { id: "route", label: "Test route", type: "route" },
+  geometry: { type: "LineString", coordinates: [[0, 0], [0.02, 0]] },
+}];
+const tile = "data:image/svg+xml," + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#e8efe8"/></svg>',
+);
+
+createRoot(document.getElementById("root")!).render(
+  <MapExplorer
+    ariaLabel="Synthetic map"
+    features={features}
+    tileUrl={tile}
+    attribution="Synthetic tiles"
+    style={{ height: 480 }}
+  />,
+);
 ```
 
-OpenStreetMap tiles are the default. Supply `tileUrl` and `attribution` to use another provider. The map fits non-empty feature data on first load. For an empty initial map, pass `center` or `bounds`; otherwise the map starts at `[0, 0]`.
+```sh
+npx tsc --ignoreConfig --noEmit --strict --noUncheckedSideEffectImports --jsx react-jsx --module esnext --moduleResolution bundler --types vite/client main.tsx
+npx vite --host 127.0.0.1
+```
+
+Open the URL printed by Vite. Search for **Test route**, select it and reset the
+selection. The example uses synthetic coordinates and an embedded blank tile;
+opening the map does not contact an external tile provider.
+
+### Compatibility and troubleshooting
+
+- The manifest declares React and React DOM `^18.0.0 || ^19.0.0` and Leaflet
+  `^1.9.4` as peers. The example verifies React/DOM 19.3.1 and Leaflet 1.9.4
+  with TypeScript 6.0.3 and Chrome. Declared ranges are not a tested matrix.
+- The package exports ESM, TypeScript declarations and `./styles.css`. Use a
+  bundler that handles ESM and CSS. Import the package stylesheet once and give
+  the map visible space; for a blank layout, check the stylesheet and height
+  first. If TypeScript reports missing Leaflet declarations, install
+  `@types/leaflet` in the consumer. For peer conflicts, inspect `npm ls react
+  react-dom leaflet` and align versions rather than forcing install.
+- The interactive map needs a browser DOM. Mount it from the client entry or a
+  client component. If a framework evaluates DOM-dependent setup on the server
+  (`window` or `document` errors), move the map to its client-only loading
+  boundary. The quick start does not verify any particular SSR framework.
+- Without `tileUrl`, the map requests OpenStreetMap raster tiles. Requests expose
+  ordinary network metadata to the provider, including the IP address, tile
+  coordinates and potentially the referring site. Keep visible attribution and
+  follow the [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/)
+  and [attribution requirements](https://www.openstreetmap.org/copyright).
+  For an alternative provider, supply `tileUrl` and its required `attribution`.
+  If geometry appears but the basemap does not, check tile requests, provider
+  terms and browser content security policy. Do not put secret keys in client URLs.
+
+### Remove the example
+
+Remove the map mount, stylesheet import and synthetic demo data, then run
+`npm uninstall react-leaflet-explorer`. Remove `leaflet` and `@types/leaflet`
+only if nothing else needs them. The library has no database, authentication,
+backup, restore or data deletion service. Uninstalling does not delete your
+application's data.
+
+The map fits non-empty feature data on first load. For an empty initial map,
+pass `center` or `bounds`; otherwise it starts at `[0, 0]`.
 
 ## Feature data
 
@@ -208,11 +278,21 @@ The package no longer reserves `"all"` as an internal type-filter value.
 
 `MapCanvas` exposes the map frame, geometry rendering and input behaviour without the toolbar or built-in overlays. Use it when the complete `MapExplorer` interface does not fit.
 
-## Local verification
+## Source development
+
+The registry quick start uses the released `0.6.1` from source commit
+[`1e2e75d`](https://github.com/johan-eilertsen/react-leaflet-explorer/commit/1e2e75d7d00a80ecee625e32125a8b444a6e290e).
+The registry README is a snapshot from that release. This GitHub README and a
+locally packed checkout may be newer even when the manifest still says `0.6.1`.
+The alias keyboard fix and plain-text map labels from PRs #49 and #50, for
+example, are in the source tree but not in the registry tarball. Use the commit,
+not just the manifest version, to identify a local build.
 
 Use Node.js 24 or newer, run `npm ci`, then `npm run check` for the unit tests
 and TypeScript package build. For the pointer interaction, install Playwright's
 Chrome with `npx playwright install chrome` and run `npm run test:browser`.
+If Playwright cannot find Chrome, run the install command again. These are
+source checkout checks; the registry quick start does not require Playwright.
 
 The browser command builds the package, creates a local npm tarball without
 publishing, and serves its extracted public exports in a small repository-owned
