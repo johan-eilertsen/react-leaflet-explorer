@@ -15,6 +15,7 @@ updates:
       npm-security:
         applies-to: security-updates
         patterns: ["*"]
+        update-types: [minor, patch]
       qualified-type-patches:
         applies-to: version-updates
         patterns: ["@types/leaflet"]
@@ -38,6 +39,7 @@ updates:
       actions-security:
         applies-to: security-updates
         patterns: ["*"]
+        update-types: [minor, patch]
       actions-minor-patch:
         applies-to: version-updates
         patterns: ["*"]
