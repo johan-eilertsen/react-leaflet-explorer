@@ -9,7 +9,7 @@ Begrepene bygger på disse eksisterende kildene; les den berørte kontrakten fø
 - [README.md](../../README.md)
 
 Repoeieren vedlikeholder begrepene sammen med endringen som avklarer dem. Produkt- og datakontraktene eier detaljer; ordlisten er ikke en kopi av implementasjonen.
-Stabil prosjektkunnskap følger eksisterende eier i `projects/hysvaer` i det felles arbeidsområdet. Felles wiki publiseres gjennom `wiki-archivist` og den konfigurerte publiseringsbanen, med publisert readback; repoendring alene er ikke wiki-publisering.
+Bibliotekets felles funksjonalitet er beskrevet i [ARCHITECTURE.md](../../ARCHITECTURE.md). Hver applikasjon dokumenterer selv sin bruk av biblioteket.
 
 ## Beslutninger og avgrensninger
 

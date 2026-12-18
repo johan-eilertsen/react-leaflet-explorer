@@ -307,7 +307,7 @@ Playwright stops it. `npm test` remains the fast unit-test command.
 
 ## Project management
 
-Use [GitHub Issues](https://github.com/johan-eilertsen/react-leaflet-explorer/issues) for active package work. Keep product-specific integration, content and release approval in each consuming application.
+Use [GitHub Issues](https://github.com/johan-eilertsen/react-leaflet-explorer/issues) for public bug reports and feature requests. Keep product-specific integration, content and release approval in each consuming application.
 
 ## License
 
