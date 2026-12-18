@@ -288,22 +288,47 @@ The alias keyboard fix and plain-text map labels from PRs #49 and #50, for
 example, are in the source tree but not in the registry tarball. Use the commit,
 not just the manifest version, to identify a local build.
 
-Use Node.js 24 or newer, run `npm ci`, then `npm run check` for the unit tests
-and TypeScript package build. For the pointer interaction, install Playwright's
-Chrome with `npx playwright install chrome` and run `npm run test:browser`.
+Use Node.js 24 or newer and run these checks from the source checkout:
+
+```sh
+npm ci --ignore-scripts --no-audit --strict-peer-deps
+npm ci --prefix scripts/assembly-check --ignore-scripts --no-audit --strict-peer-deps
+npm run check
+npx playwright install chrome
+npm run test:browser
+MAP_EXPLORER_TEST_REACT=18.3.1 npm run test:browser
+MAP_EXPLORER_TEST_TAILWIND=1 npm run test:browser
+```
+
+The separate TypeScript 6.0.3 parser supports the Assembly UI source check. It
+does not replace the package compiler. The optional Tailwind run adds a host
+stylesheet to the temporary fixture only; the package never imports it.
 If Playwright cannot find Chrome, run the install command again. These are
 source checkout checks; the registry quick start does not require Playwright.
 
 The browser command builds the package, creates a local npm tarball without
-publishing, and serves its extracted public exports in a small repository-owned
-fixture. It checks pointer hit and miss distances for two line-hit widths,
-mount cleanup, and zoom, pan and fullscreen in browse mode. It also exercises
+publishing, installs it in a fresh fixture with exact React, React DOM and
+Leaflet versions, and serves its public exports without a consumer alias or
+Tailwind configuration. It checks pointer hit and miss distances for two
+line-hit widths, mount cleanup, and zoom, pan and fullscreen in browse mode. It also exercises
 search, type filtering, multipart results, selection and reset on desktop and
-a narrow viewport, using synthetic polygon, point and line features. Browse
+a narrow viewport, using synthetic polygon, point and line features. The
+scroll-fade and reset-focus tests verify the real list and search input. Browse
 mode does not provide keyboard selection of individual unnamed geometries.
 Tiles are local test responses; no live map service or private consumer
 checkout is needed. The server removes the tarball and extracted files when
 Playwright stops it. `npm test` remains the fast unit-test command.
+
+The build checks Assembly UI v0.4.0 before compiling. The original registry
+payloads live under `.assembly/v0.4.0`; do not regenerate them from installed
+sources. To verify that the gate is active, separately add a native input,
+add a literal CSS layout margin, edit an installed registry component, and
+replace the unchanged root style forwarding with a local style value. Each
+change must make `npm run build` fail. Restore each file and confirm the
+build and the packed browser checks pass again. To roll back a registry
+integration, revert its commit as a unit (sources, snapshots, config, dependency
+locks and build changes), then repeat the clean installs, checks and package
+smoke test. Rollback does not publish or change the npm version.
 
 ## Project management
 
