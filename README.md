@@ -14,7 +14,7 @@ install only the dependencies it lacks.
 ```sh
 npm init -y
 npm install --save-exact react-leaflet-explorer@0.6.1 leaflet@1.9.4 react@19.3.1 react-dom@19.3.1
-npm install --save-exact -D vite@8.3.5 typescript@6.0.3 @types/react@19.3.0 @types/react-dom@19.3.0 @types/leaflet@1.9.22
+npm install --save-exact -D vite@8.3.7 typescript@6.0.3 @types/react@19.3.0 @types/react-dom@19.3.0 @types/leaflet@1.9.22
 ```
 
 Create `index.html`:
