@@ -157,9 +157,14 @@ test("browse mode can zoom, pan and leave fullscreen without selecting", async (
   await page.getByRole("button", { name: "Zoom in" }).press("Enter");
   await expect.poll(width).toBeGreaterThan(initialWidth);
   const midpoint = await pointBesideLine(page, 0);
-  await page.mouse.move(midpoint.x, midpoint.y + 50);
+  const map = page.getByRole("application", { name: "Test map" });
+  const dragStart = await map.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return { x: rect.x + 100, y: Math.max(rect.y, 0) + 100 };
+  });
+  await page.mouse.move(dragStart.x, dragStart.y);
   await page.mouse.down();
-  await page.mouse.move(midpoint.x + 70, midpoint.y + 50, { steps: 6 });
+  await page.mouse.move(dragStart.x + 70, dragStart.y, { steps: 6 });
   await page.mouse.up();
   await expect.poll(async () => (await pointBesideLine(page, 0)).x).toBeGreaterThan(midpoint.x + 30);
   await page.getByRole("button", { name: "Open map in fullscreen" }).click();
@@ -167,6 +172,32 @@ test("browse mode can zoom, pan and leave fullscreen without selecting", async (
   await page.getByRole("button", { name: "Exit fullscreen" }).click();
   await expect(page.getByRole("button", { name: "Open map in fullscreen" })).toBeVisible();
   await expect(page.getByRole("status")).toHaveText("Nothing selected; callbacks: 0");
+});
+
+test("pointer zoom animates while keyboard zoom stays immediate", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.route("**/tiles/**", (route) => route.fulfill({ contentType: "image/png", body: tile }));
+  await page.goto("/?browse");
+  const pane = page.getByRole("application", { name: "Test map" }).locator(".leaflet-map-pane");
+  const line = page.locator("path.leaflet-interactive:not(.map-explorer__line-hit-area)");
+  await expect(line).toBeAttached();
+  const width = () => line.evaluate((path) => path.getBoundingClientRect().width);
+  await pane.evaluate((element) => {
+    new MutationObserver((changes) => {
+      if (element.classList.contains("leaflet-zoom-anim") || changes.some((change) => change.oldValue?.includes("leaflet-zoom-anim"))) {
+        element.setAttribute("data-observed-zoom", "true");
+      }
+    }).observe(element, { attributes: true, attributeFilter: ["class"], attributeOldValue: true });
+  });
+  const initialWidth = await width();
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await expect(pane).toHaveAttribute("data-observed-zoom", "true");
+  await expect(pane).not.toHaveClass(/leaflet-zoom-anim/);
+  await expect.poll(width).toBeGreaterThan(initialWidth);
+  await pane.evaluate((element) => { element.removeAttribute("data-observed-zoom"); });
+  await page.getByRole("button", { name: "Zoom out" }).press("Enter");
+  await expect.poll(width).toBeCloseTo(initialWidth, 0);
+  await expect(pane).not.toHaveAttribute("data-observed-zoom", "true");
 });
 
 test("empty data and an unknown controlled ID do not open a selection", async ({ page }) => {
@@ -200,7 +231,7 @@ test("panning across the map edge updates visible IDs and restores them on retur
 test.describe("touch browse", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test("tapping an unnamed line selects it under reduced motion", async ({ page }) => {
+  test("touch selects an unnamed line, zooms and toggles fullscreen under reduced motion", async ({ page }) => {
     await page.route("**/tiles/**", (route) => route.fulfill({ contentType: "image/png", body: tile }));
     await page.goto("/?browse");
     await expect(page.getByRole("combobox")).toHaveCount(0);
@@ -209,6 +240,15 @@ test.describe("touch browse", () => {
     const hit = await pointBesideLine(page, 6);
     await page.touchscreen.tap(hit.x, hit.y);
     await expect(page.getByRole("status")).toHaveText("route; callbacks: 1");
+    const line = page.locator("path.leaflet-interactive:not(.map-explorer__line-hit-area)");
+    const width = () => line.evaluate((path) => path.getBoundingClientRect().width);
+    const initialWidth = await width();
+    await page.getByRole("button", { name: "Zoom in" }).tap();
+    await expect.poll(width).toBeGreaterThan(initialWidth);
+    await page.getByRole("button", { name: "Open map in fullscreen" }).tap();
+    await expect(page.getByRole("button", { name: "Exit fullscreen" })).toBeVisible();
+    await page.getByRole("button", { name: "Exit fullscreen" }).tap();
+    await expect(page.getByRole("button", { name: "Open map in fullscreen" })).toBeVisible();
   });
 });
 
@@ -290,3 +330,48 @@ for (const explicit of [false, true]) {
     expect(errors).toEqual([]);
   });
 }
+
+
+test("the packed combobox uses the real list and keeps scroll fades, root sizing and scoped classes", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+  await page.route("**/tiles/**", (route) => route.fulfill({ contentType: "image/png", body: tile }));
+  await page.goto("/?many");
+  const root = page.locator(".map-explorer");
+  await expect(root).toHaveCSS("height", "480px");
+  await expect(root).toHaveCSS("max-width", "800px");
+  if (process.env.MAP_EXPLORER_TEST_REACT) {
+    await expect(page.locator("html")).toHaveAttribute("data-react-version", process.env.MAP_EXPLORER_TEST_REACT);
+  }
+  const zoomIn = root.getByRole("button", { name: "Zoom in" });
+  await expect(zoomIn).toHaveAttribute("data-slot", "button");
+  await expect(zoomIn).toHaveClass("");
+  await expect(zoomIn).toHaveCSS("width", "44px");
+  if (process.env.MAP_EXPLORER_TEST_TAILWIND === "1") {
+    const rules = await page.locator('link[href="/tailwind.css"]').evaluate((element) =>
+      Array.from((element as HTMLLinkElement).sheet?.cssRules ?? [], (rule) => rule.cssText).join("\n"));
+    expect(rules).toContain(".h-8");
+  }
+  const search = page.getByRole("combobox");
+  await search.fill("Test route");
+  const list = root.getByRole("listbox");
+  const shell = root.locator(".map-explorer__list-shell");
+  await expect(list).toHaveClass("map-explorer__list");
+  const popup = root.locator("[data-slot=combobox-content]");
+  await expect(popup).toHaveClass("map-explorer__popup map-explorer__search-popup");
+  await expect(popup).toHaveCSS("background-color", "rgb(234, 246, 239)");
+  await expect(shell).toHaveAttribute("data-fade-bottom", "true");
+  await expect(shell).not.toHaveAttribute("data-fade-top", "true");
+  await list.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+  await expect(shell).not.toHaveAttribute("data-fade-bottom", "true");
+  await expect(shell).toHaveAttribute("data-fade-top", "true");
+  await search.press("Escape");
+  await expect(list).toBeHidden();
+  await expect(search).toBeFocused();
+  await search.press("ControlOrMeta+A");
+  await search.press("Backspace");
+  await expect(search).toHaveValue("");
+  await expect(root.locator(".map-explorer__result-count")).toHaveText("24 results");
+  expect(errors).toEqual([]);
+});

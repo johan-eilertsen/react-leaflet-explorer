@@ -1,0 +1,7 @@
+{
+  "name": "assembly-build-check-parser",
+  "private": true,
+  "dependencies": {
+    "typescript": "6.0.3"
+  }
+}

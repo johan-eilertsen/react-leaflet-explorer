@@ -23,13 +23,21 @@ jobs:
       - name: Installer avhengigheter
         run: npm ci --ignore-scripts --no-audit --strict-peer-deps
 
+      - name: Installer Assembly-parseren
+        run: npm ci --prefix scripts/assembly-check --ignore-scripts --no-audit --strict-peer-deps
+
       - name: Kjør tester og bygg
         run: npm run check
 
       - name: Installer testnettleseren
         run: npx playwright install --with-deps chrome
 
-      - name: Kontroller den pakkede kartflaten i nettleser
+      - name: Kontroller den pakkede kartflaten med React 19
+        run: npx playwright test
+
+      - name: Kontroller den pakkede kartflaten med React 18
+        env:
+          MAP_EXPLORER_TEST_REACT: 18.3.1
         run: npx playwright test
 
   policy-tests:

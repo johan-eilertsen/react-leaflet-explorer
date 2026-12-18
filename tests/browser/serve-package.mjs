@@ -1,43 +1,58 @@
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, symlinkSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createServer } from "vite";
 
 const root = resolve(".");
-const staging = mkdtempSync(join(tmpdir(), "leaflet-browser-package-"));
+const staging = mkdtempSync(join(root, "node_modules", ".leaflet-browser-"));
 process.on("exit", () => rmSync(staging, { recursive: true, force: true }));
 
+const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+const react = process.env.MAP_EXPLORER_TEST_REACT ?? manifest.devDependencies.react;
+const tailwind = process.env.MAP_EXPLORER_TEST_TAILWIND === "1";
 const packed = JSON.parse(execFileSync("npm", [
   "pack", "--ignore-scripts", "--json", "--pack-destination", staging,
 ], { cwd: root, encoding: "utf8" }));
-const [artifact] = Array.isArray(packed) ? packed : Object.values(packed ?? {});
-const filename = artifact?.filename;
-if (typeof filename !== "string" || !filename) {
-  throw new Error("npm pack did not return an archive filename");
-}
-execFileSync("tar", ["-xzf", join(staging, filename), "-C", staging]);
-const modules = join(staging, "node_modules");
-mkdirSync(modules);
-renameSync(join(staging, "package"), join(modules, "react-leaflet-explorer"));
-for (const dependency of readdirSync(join(root, "node_modules"))) {
-  if (dependency.startsWith(".") || dependency === "react-leaflet-explorer") continue;
-  symlinkSync(join(root, "node_modules", dependency), join(modules, dependency), "dir");
-}
-const fixture = join(staging, "browser");
-mkdirSync(fixture);
+const [artifact] = packed;
+if (typeof artifact?.filename !== "string") throw new Error("npm pack did not return an archive filename");
+
+writeFileSync(join(staging, "package.json"), JSON.stringify({
+  name: "map-explorer-browser-fixture",
+  private: true,
+  type: "module",
+  dependencies: {
+    "react-leaflet-explorer": `file:./${artifact.filename}`,
+    react,
+    "react-dom": react,
+    leaflet: manifest.devDependencies.leaflet,
+  },
+  ...(tailwind ? { devDependencies: { "@tailwindcss/cli": "4.3.5", tailwindcss: "4.3.5" } } : {}),
+  overrides: manifest.overrides,
+}));
+execFileSync("npm", ["install", "--ignore-scripts", "--no-audit", "--strict-peer-deps"], {
+  cwd: staging,
+  stdio: "inherit",
+});
 for (const file of ["index.html", "main.tsx"]) {
-  copyFileSync(join(root, "tests/browser", file), join(fixture, file));
+  copyFileSync(join(root, "tests/browser", file), join(staging, file));
+}
+
+if (tailwind) {
+  const css = join(staging, "consumer-tailwind.css");
+  writeFileSync(css, '@import "tailwindcss" source(none);\n@source inline("flex relative gap-2 px-2.5 h-8 size-8 bg-primary text-sm");\n');
+  execFileSync(join(staging, "node_modules", ".bin", "tailwindcss"), ["-i", css, "-o", join(staging, "tailwind.css")], {
+    cwd: staging,
+    stdio: "inherit",
+  });
+  const html = join(staging, "index.html");
+  writeFileSync(html, readFileSync(html, "utf8").replace("</head>", '<link rel="stylesheet" href="/tailwind.css"></head>'));
 }
 
 const server = await createServer({
   configFile: false,
-  root: fixture,
-  cacheDir: join(staging, "vite-cache"),
-  resolve: {
-    dedupe: ["react", "react-dom", "leaflet"],
-  },
-  server: { host: "127.0.0.1", port: 3112, strictPort: true, fs: { allow: [root, staging] } },
+  root: staging,
+  resolve: { dedupe: ["react", "react-dom", "leaflet"] },
+  server: { host: "127.0.0.1", port: 3112, strictPort: true },
 });
 await server.listen();
 for (const signal of ["SIGINT", "SIGTERM"]) {

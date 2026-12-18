@@ -1,6 +1,14 @@
 "use client";
 
-import { Combobox } from "@base-ui/react/combobox";
+import { Button } from "./components/ui/button.js";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "./components/ui/combobox.js";
 import type { Feature, Geometry } from "geojson";
 import type { GeoJSON as LeafletGeoJSON, LatLngBounds, Map as LeafletMap, Marker, PathOptions, Tooltip } from "leaflet";
 import {
@@ -213,14 +221,14 @@ export function MapSelectionPanel({
       className={`map-explorer__selected${className ? ` ${className}` : ""}`}
       aria-label={ariaLabel}
     >
-      <button
+      <Button
         type="button"
         className="map-explorer__selected-close"
         onClick={onClose}
         aria-label={closeLabel}
       >
         <Icon name="close" />
-      </button>
+      </Button>
       {children}
     </aside>
   );
@@ -315,7 +323,6 @@ function ExplorerCombobox({
   labels: Pick<MapExplorerLabels, "search" | "searchPlaceholder" | "filter" | "reset" | "noResults">;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [scrollEdges, setScrollEdges] = useState({ top: false, bottom: false });
   const type = activeType.value;
@@ -340,7 +347,7 @@ function ExplorerCombobox({
   }, [features, updateScrollEdges]);
 
   return (
-    <Combobox.Root<MapExplorerFeature>
+    <Combobox<MapExplorerFeature>
       items={features}
       filter={null}
       value={null}
@@ -362,8 +369,7 @@ function ExplorerCombobox({
         <div className="map-explorer__search">
           <Icon name="search" />
           <div className="map-explorer__input-slot">
-            <Combobox.Input
-              ref={inputRef}
+            <ComboboxInput
               aria-label={labels.search}
               placeholder={selected && !query ? "" : labels.searchPlaceholder}
             />
@@ -375,14 +381,14 @@ function ExplorerCombobox({
           </div>
           <span className="map-explorer__active-filter">{activeType.label}</span>
           {hasActiveChoice ? (
-            <button
+            <Button
               type="button"
               className="map-explorer__reset"
               onMouseDown={(event) => event.preventDefault()}
               onClick={(event) => {
                 event.stopPropagation();
                 if (event.currentTarget.ownerDocument.activeElement === event.currentTarget) {
-                  inputRef.current?.focus({ preventScroll: true });
+                  containerRef.current?.querySelector<HTMLInputElement>("[data-slot=combobox-input]")?.focus({ preventScroll: true });
                 }
                 onReset();
               }}
@@ -390,52 +396,52 @@ function ExplorerCombobox({
               title={labels.reset}
             >
               <Icon name="close" />
-            </button>
+            </Button>
           ) : null}
         </div>
       </div>
-      <Combobox.Portal container={containerRef}>
-        <Combobox.Positioner anchor={containerRef} sideOffset={6} className="map-explorer__positioner">
-          <Combobox.Popup className="map-explorer__popup map-explorer__search-popup">
-            <div className="map-explorer__filters" aria-label={labels.filter}>
-              {typeOptions.map((option) => (
-                <button
-                  key={option.value === null ? "all-types" : `type:${option.value}`}
-                  type="button"
-                  className="map-explorer__filter-option"
-                  data-active={type === option.value ? "true" : undefined}
-                  aria-pressed={type === option.value}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => onTypeChange(option.value)}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-            <Combobox.Empty className="map-explorer__empty">{labels.noResults}</Combobox.Empty>
-            <div
-              className="map-explorer__list-shell"
-              data-fade-top={scrollEdges.top || undefined}
-              data-fade-bottom={scrollEdges.bottom || undefined}
+      <ComboboxContent
+        container={containerRef}
+        positionerProps={{ anchor: containerRef, sideOffset: 6, className: "map-explorer__positioner" }}
+        className="map-explorer__popup map-explorer__search-popup"
+      >
+        <div className="map-explorer__filters" aria-label={labels.filter}>
+          {typeOptions.map((option) => (
+            <Button
+              key={option.value === null ? "all-types" : `type:${option.value}`}
+              type="button"
+              className="map-explorer__filter-option"
+              data-active={type === option.value ? "true" : undefined}
+              aria-pressed={type === option.value}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => onTypeChange(option.value)}
             >
-              <Combobox.List ref={setListElement} className="map-explorer__list" onScroll={updateScrollEdges}>
-                {features.map((feature) => (
-                  <Combobox.Item
-                    key={feature.properties.id}
-                    value={feature}
-                    className="map-explorer__item"
-                    data-feature-id={feature.properties.id}
-                  >
-                    <span>{feature.properties.label}</span>
-                    <span className="map-explorer__item-meta">{feature.properties.typeLabel ?? feature.properties.type}</span>
-                  </Combobox.Item>
-                ))}
-              </Combobox.List>
-            </div>
-          </Combobox.Popup>
-        </Combobox.Positioner>
-      </Combobox.Portal>
-    </Combobox.Root>
+              {option.label}
+            </Button>
+          ))}
+        </div>
+        <ComboboxEmpty className="map-explorer__empty">{labels.noResults}</ComboboxEmpty>
+        <div
+          className="map-explorer__list-shell"
+          data-fade-top={scrollEdges.top || undefined}
+          data-fade-bottom={scrollEdges.bottom || undefined}
+        >
+          <ComboboxList<MapExplorerFeature> render={<div ref={setListElement} />} className="map-explorer__list" onScroll={updateScrollEdges}>
+            {features.map((feature) => (
+              <ComboboxItem
+                key={feature.properties.id}
+                value={feature}
+                className="map-explorer__item"
+                data-feature-id={feature.properties.id}
+              >
+                <span>{feature.properties.label}</span>
+                <span className="map-explorer__item-meta">{feature.properties.typeLabel ?? feature.properties.type}</span>
+              </ComboboxItem>
+            ))}
+          </ComboboxList>
+        </div>
+      </ComboboxContent>
+    </Combobox>
   );
 }
 
@@ -519,8 +525,10 @@ export function MapExplorer({
     if (selected && nextType !== null && selected.properties.type !== nextType) setSelected(null);
   };
 
+  const rootAttributes = { style };
+
   return (
-    <section className={`map-explorer ${className ?? ""}`} style={style} aria-label={ariaLabel}>
+    <section {...rootAttributes} className={`map-explorer ${className ?? ""}`} aria-label={ariaLabel}>
       <MapExplorerCanvas
         showFeatureTooltips={!browse}
         features={browse ? features : visibleFeatures}
@@ -579,14 +587,14 @@ export function MapExplorer({
         ) : null}
         renderControls={(actions) => (
           <>
-            <button type="button" className="map-explorer__map-button map-explorer__fullscreen" onClick={() => void actions.toggleFullscreen()} aria-label={actions.fullscreen ? labels.exitFullscreen : labels.fullscreen} title={actions.fullscreen ? labels.exitFullscreen : labels.fullscreen}><Icon name={actions.fullscreen ? "collapse" : "expand"} /></button>
+            <Button type="button" className="map-explorer__map-button map-explorer__fullscreen" onClick={() => void actions.toggleFullscreen()} aria-label={actions.fullscreen ? labels.exitFullscreen : labels.fullscreen} title={actions.fullscreen ? labels.exitFullscreen : labels.fullscreen}><Icon name={actions.fullscreen ? "collapse" : "expand"} /></Button>
             <div
               className="map-explorer__zoom"
               role="group"
               aria-label={labels.zoomControls}
             >
-              <button type="button" onClick={(event) => event.detail === 0 ? actions.zoomInImmediately() : actions.zoomIn()} aria-label={labels.zoomIn} title={labels.zoomIn}><Icon name="plus" /></button>
-              <button type="button" onClick={(event) => event.detail === 0 ? actions.zoomOutImmediately() : actions.zoomOut()} aria-label={labels.zoomOut} title={labels.zoomOut}><Icon name="minus" /></button>
+              <Button type="button" onClick={(event) => event.detail === 0 ? actions.zoomInImmediately() : actions.zoomIn()} aria-label={labels.zoomIn} title={labels.zoomIn}><Icon name="plus" /></Button>
+              <Button type="button" onClick={(event) => event.detail === 0 ? actions.zoomOutImmediately() : actions.zoomOut()} aria-label={labels.zoomOut} title={labels.zoomOut}><Icon name="minus" /></Button>
             </div>
           </>
         )}

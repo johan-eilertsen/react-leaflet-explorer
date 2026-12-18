@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, version } from "react";
 import { createRoot } from "react-dom/client";
 import { MapExplorer, type MapExplorerFeature } from "react-leaflet-explorer";
 import "react-leaflet-explorer/styles.css";
@@ -28,6 +28,14 @@ const labelFeatures = [{ ...route, properties: { ...route.properties, label: lab
 const mapLabel = () => labelExample;
 const browseFeatures = [{ ...route, properties: { ...route.properties, label: "" } }];
 const pathOptions = () => ({ weight: 2.5, color: "#315c40" });
+const consumerSizing = { style: { height: 480, width: "100%", maxWidth: 800, "--map-explorer-surface": "#eaf6ef" } };
+const manyFeatures = Array.from({ length: 24 }, (_, index): MapExplorerFeature => ({
+  ...route,
+  properties: { ...route.properties, id: `route-${index}`, label: `Test route ${index + 1}` },
+}));
+const scenarios = params.has("empty") ? [] : browse ? browseFeatures : params.has("labels") ? labelFeatures
+  : params.has("many") ? manyFeatures : features;
+document.documentElement.dataset.reactVersion = version;
 
 const tree: MapExplorerFeature = {
   type: "Feature",
@@ -59,7 +67,7 @@ function UpdatingFixture() {
       ariaLabel="Test map"
       tileUrl="/tiles/{z}/{x}/{y}.png"
       attribution="Test fixture"
-      style={{ height: 480, width: "100%", maxWidth: 800 }}
+      {...consumerSizing}
     />
   </>;
 }
@@ -75,7 +83,7 @@ function Fixture() {
     <p role="status">{selection ?? "Nothing selected"}; callbacks: {calls}</p>
     {params.has("viewport") && <output aria-label="Visible IDs">{[...visibleIds].sort().join(", ")}</output>}
     {mounted && <MapExplorer
-      features={params.has("empty") ? [] : browse ? browseFeatures : params.has("labels") ? labelFeatures : features}
+      features={scenarios}
       ariaLabel="Test map"
       mode={browse ? "browse" : undefined}
       tileUrl="/tiles/{z}/{x}/{y}.png"
@@ -86,7 +94,7 @@ function Fixture() {
       mapLabel={params.has("labels") ? mapLabel : undefined}
       onViewportChange={params.has("viewport") ? setVisibleIds : undefined}
       onSelect={(id) => { setSelection(id); setCalls((count) => count + 1); }}
-      style={{ height: 480, width: "100%", maxWidth: 800 }}
+      {...consumerSizing}
     />}
   </>;
 }
