@@ -14,7 +14,7 @@ function ComboboxInputGroup({ className, ...props }: ComponentProps<"div">) {
     <div
       data-slot="combobox-input-group"
       role="group"
-      className={cn("flex h-8 min-w-0 items-center rounded-lg border border-input bg-transparent focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 has-aria-invalid:border-destructive has-aria-invalid:ring-3 has-aria-invalid:ring-destructive/20 has-[[data-slot=combobox-input]:disabled]:opacity-50 dark:bg-input/30", className)}
+      className={cn("flex h-[var(--control-height-default,calc(var(--spacing)*8))] min-w-0 items-center rounded-lg border border-input bg-transparent focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 has-aria-invalid:border-destructive has-aria-invalid:ring-3 has-aria-invalid:ring-destructive/20 has-[[data-slot=combobox-input]:disabled]:opacity-50 dark:bg-input/30", className)}
       {...props}
     />
   )
