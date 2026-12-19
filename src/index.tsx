@@ -1,5 +1,6 @@
 "use client";
 
+import { cx } from "class-variance-authority";
 import { Button } from "./components/ui/button.js";
 import {
   Combobox,
@@ -209,6 +210,8 @@ function Icon({ name }: { name: "search" | "expand" | "collapse" | "plus" | "min
   return <svg aria-hidden="true" viewBox="0 0 24 24" className="map-explorer__icon">{paths[name]}</svg>;
 }
 
+const cn = cx;
+
 export function MapSelectionPanel({
   ariaLabel,
   closeLabel,
@@ -218,7 +221,7 @@ export function MapSelectionPanel({
 }: MapSelectionPanelProps) {
   return (
     <aside
-      className={`map-explorer__selected${className ? ` ${className}` : ""}`}
+      className={cn("map-explorer__selected", className)}
       aria-label={ariaLabel}
     >
       <Button
@@ -528,7 +531,7 @@ export function MapExplorer({
   const rootAttributes = { style };
 
   return (
-    <section {...rootAttributes} className={`map-explorer ${className ?? ""}`} aria-label={ariaLabel}>
+    <section {...rootAttributes} className={cn("map-explorer", className)} aria-label={ariaLabel}>
       <MapExplorerCanvas
         showFeatureTooltips={!browse}
         features={browse ? features : visibleFeatures}
@@ -601,6 +604,10 @@ export function MapExplorer({
       />
     </section>
   );
+}
+
+function MapFrame({ className, children }: { className?: string; children: ReactNode }) {
+  return <div className={cn("map-explorer__frame", className)}>{children}</div>;
 }
 
 export function MapCanvas({
@@ -1047,14 +1054,15 @@ export function MapCanvas({
     };
   }, [fullscreen, toggleFullscreen]);
 
+  const frameAttributes = { className: frameClassName };
   return (
-    <div ref={surfaceRef} className={`map-explorer__surface ${fullscreen ? "map-explorer__surface--fullscreen" : ""} ${className ?? ""}`}>
+    <div ref={surfaceRef} className={cn("map-explorer__surface", fullscreen && "map-explorer__surface--fullscreen", className)}>
       {topOverlay}
-      <div className={`map-explorer__frame ${frameClassName ?? ""}`}>
+      <MapFrame {...frameAttributes}>
         <div ref={mapElementRef} className="map-explorer__canvas" role="application" aria-label={ariaLabel} tabIndex={0} />
         <SelectedOverlayPresence>{selectedOverlay}</SelectedOverlayPresence>
         {renderControls?.(actions)}
-      </div>
+      </MapFrame>
     </div>
   );
 }

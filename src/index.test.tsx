@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
+import { Button } from "./components/ui/button.js";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MapExplorer, MapSelectionPanel, type MapExplorerFeature } from "./index.js";
+import { MapCanvas, MapExplorer, MapSelectionPanel, type MapExplorerFeature } from "./index.js";
 import { buildMapSearchIndex, collectFeatureLayersInRenderOrder, collectVisibleFeatureIds, filterMapSearchIndex, getLineHitAreaPathOptions, lineHitAreaPaneName, notifyVertexMove, reconcileKeyedEntries, reconcileMapEntries, sameMapFeatureIds, supportsLineHitArea, uniqueEntriesByKey, updateSelectedEntries } from "./internals.js";
 
 const features = [
@@ -262,13 +263,38 @@ describe("MapExplorer", () => {
     expect(markup).toContain("map-explorer__selected-value");
   });
 
+  it("keeps application classes on the map canvas, frame and selection panel", () => {
+    const markup = renderToStaticMarkup(
+      <MapCanvas
+        features={[]}
+        selectedId={null}
+        onSelect={() => {}}
+        pathOptions={() => ({})}
+        tileUrl="/tiles/{z}/{x}/{y}.png"
+        attribution="Test fixture"
+        ariaLabel="Map objects"
+        className="host-surface flex"
+        frameClassName="host-frame relative"
+        selectedOverlay={
+          <MapSelectionPanel ariaLabel="Selected feature" closeLabel="Close selection" onClose={() => {}} className="host-panel flex">
+            Selected feature
+          </MapSelectionPanel>
+        }
+      />,
+    );
+
+    expect(markup).toContain('class="map-explorer__surface host-surface flex"');
+    expect(markup).toContain('class="map-explorer__frame host-frame relative"');
+    expect(markup).toContain('class="map-explorer__selected host-panel flex"');
+  });
+
   it("keeps map controls but removes name-based surfaces in browse mode", () => {
     const markup = renderToStaticMarkup(
       <MapExplorer
         mode="browse"
         features={features}
         defaultSelectedId="one"
-        selectedActions={<button type="button">Open named feature</button>}
+        selectedActions={<Button type="button">Open named feature</Button>}
         ariaLabel="Map objects"
       />,
     );

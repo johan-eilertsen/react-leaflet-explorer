@@ -300,8 +300,8 @@ MAP_EXPLORER_TEST_REACT=18.3.1 npm run test:browser
 MAP_EXPLORER_TEST_TAILWIND=1 npm run test:browser
 ```
 
-The separate TypeScript 6.0.3 parser supports the Assembly UI source check. It
-does not replace the package compiler. The optional Tailwind run adds a host
+The isolated parser dependencies support the Assembly UI source check. They
+do not replace the package compiler. The optional Tailwind run adds a host
 stylesheet to the temporary fixture only; the package never imports it.
 If Playwright cannot find Chrome, run the install command again. These are
 source checkout checks; the registry quick start does not require Playwright.
@@ -313,22 +313,48 @@ Tailwind configuration. It checks pointer hit and miss distances for two
 line-hit widths, mount cleanup, and zoom, pan and fullscreen in browse mode. It also exercises
 search, type filtering, multipart results, selection and reset on desktop and
 a narrow viewport, using synthetic polygon, point and line features. The
-scroll-fade and reset-focus tests verify the real list and search input. Browse
+scroll-fade and reset-focus tests verify the real list and search input.
+The Assembly label probe checks accessible names, line count and clipping
+for map controls and fixture actions at the points where people use them. The
+fixture uses the installed Button without adding a public Button export. Browse
 mode does not provide keyboard selection of individual unnamed geometries.
 Tiles are local test responses; no live map service or private consumer
 checkout is needed. The server removes the tarball and extracted files when
 Playwright stops it. `npm test` remains the fast unit-test command.
 
-The build checks Assembly UI v0.4.0 before compiling. The original registry
-payloads live under `.assembly/v0.4.0`; do not regenerate them from installed
-sources. To verify that the gate is active, separately add a native input,
-add a literal CSS layout margin, edit an installed registry component, and
-replace the unchanged root style forwarding with a local style value. Each
-change must make `npm run build` fail. Restore each file and confirm the
-build and the packed browser checks pass again. To roll back a registry
-integration, revert its commit as a unit (sources, snapshots, config, dependency
-locks and build changes), then repeat the clean installs, checks and package
-smoke test. Rollback does not publish or change the npm version.
+### Upgrade or roll back Assembly UI
+
+The build checks Assembly UI v0.7.0 before compiling. For an upgrade, pin the
+new `@assembly` URL in `components.json` and save the original published
+`build-check`, `button` and `combobox` JSON under `.assembly/<release>/`. Verify
+the files against the release before installing. Do not regenerate snapshots
+from installed files. From a clean checkout, install the verified payloads
+(substitute the new version when upgrading):
+
+```sh
+for item in build-check button combobox; do
+  npm exec --yes --package=shadcn@4.24.1 -- shadcn add "./.assembly/v0.7.0/$item.json" --yes --overwrite || exit 1
+done
+```
+
+Review the installed scripts, components, license notice and parser lock
+against the payloads. With `rsc: false`, shadcn removes Combobox's leading
+`use client` directive; leave the local `cn` and the package ESM resolver in
+place. Use simple selectors for local CSS token definitions under `@layer
+tokens`, with separate rules for properties that use them. Keep npm's
+minimum-age policy when installing the CLI and dependencies.
+
+Repeat the clean installs and all browser profiles above. To verify the
+gate, separately add a native input, a literal CSS margin, a raw CSS color,
+and an edit to an installed registry component. Also replace the unchanged
+root style forwarding with a different style object. Each change must make
+`npm run build` fail; restore it before the next probe. Confirm that the
+restored build and packed browser checks pass.
+
+To roll back, revert the integration commit as a unit in a clean checkout
+(configuration, payloads, installed sources and license, parser lock, theme
+and tests), then repeat the clean installs, checks and package smoke test.
+Rollback does not publish or change the npm version.
 
 ## Project management
 

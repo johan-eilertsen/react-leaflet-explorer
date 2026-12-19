@@ -33,7 +33,7 @@ execFileSync("npm", ["install", "--ignore-scripts", "--no-audit", "--strict-peer
   cwd: staging,
   stdio: "inherit",
 });
-for (const file of ["index.html", "main.tsx"]) {
+for (const file of ["index.html", "main.tsx", "fixture.css"]) {
   copyFileSync(join(root, "tests/browser", file), join(staging, file));
 }
 

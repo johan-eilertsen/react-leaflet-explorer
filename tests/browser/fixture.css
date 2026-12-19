@@ -1,0 +1,9 @@
+@layer tokens {
+  .fixture-map {
+    --fixture-map-surface: #eaf6ef;
+  }
+}
+
+.fixture-map {
+  --map-explorer-surface: var(--fixture-map-surface);
+}

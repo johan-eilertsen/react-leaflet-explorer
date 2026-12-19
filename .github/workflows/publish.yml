@@ -36,6 +36,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Install Assembly parser
+        run: npm ci --prefix scripts/assembly-check --ignore-scripts --no-audit --strict-peer-deps
+
       - name: Test and build
         run: npm run check
 

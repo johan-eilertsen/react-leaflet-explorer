@@ -1,6 +1,12 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { buttonLabelProblems } from "../../scripts/check-button-labels.mjs";
 
 const tile = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a4LsAAAAASUVORK5CYII=", "base64");
+
+async function expectButtonLabels(buttons: Locator) {
+  await expect(buttons.first()).toBeVisible();
+  expect(await buttonLabelProblems(buttons)).toEqual([]);
+}
 
 async function pointBesideLine(page: Page, offset: number) {
   return page.locator("path.leaflet-interactive:not(.map-explorer__line-hit-area)").first().evaluate((element, distance) => {
@@ -43,14 +49,19 @@ test("the packed component selects beside a thin line, rejects misses and cleans
   const hit = await pointBesideLine(page, 6);
   await page.mouse.click(hit.x, hit.y);
   await expect(status).toHaveText("route; callbacks: 1");
-  await page.getByRole("button", { name: "Clear selection" }).click();
+  const clear = page.getByRole("button", { name: "Clear selection", exact: true });
+  const toggle = page.getByRole("button", { name: "Toggle map", exact: true });
+  await expect(clear).toHaveText("Clear selection");
+  await expect(toggle).toHaveText("Toggle map");
+  await expectButtonLabels(clear.or(toggle));
+  await clear.click();
   await expect(status).toHaveText("Nothing selected; callbacks: 1");
   await page.mouse.click(miss.x, miss.y);
   await expect(status).toHaveText("Nothing selected; callbacks: 1");
 
-  await page.getByRole("button", { name: "Toggle map" }).click();
+  await toggle.click();
   await expect(page.getByRole("application", { name: "Test map" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Toggle map" }).click();
+  await toggle.click();
   await expect(page.locator("path.leaflet-interactive")).toHaveCount(2);
   const remountedHit = await pointBesideLine(page, 6);
   await page.mouse.click(remountedHit.x, remountedHit.y);
@@ -69,6 +80,11 @@ for (const [layout, viewport] of Object.entries({ desktop: { width: 1000, height
     const search = page.getByRole("combobox", { name: "Search map features" });
     const selection = page.getByRole("status").filter({ hasText: "callbacks:" });
     await expect(page.getByText("3 results", { exact: true })).toBeVisible();
+    const root = page.getByRole("region", { name: "Test map" });
+    await expect(root.locator(".map-explorer__frame")).toHaveCSS("min-height", layout === "desktop" ? "640px" : "464px");
+    const mapButtons = root.getByRole("button", { name: /^(?:Zoom in|Zoom out|Open map in fullscreen)$/ });
+    await expect(mapButtons).toHaveCount(3);
+    await expectButtonLabels(mapButtons);
     await search.click();
     await expect(search).toBeFocused();
     await search.fill("absent");
@@ -77,6 +93,10 @@ for (const [layout, viewport] of Object.entries({ desktop: { width: 1000, height
     await search.fill("SURVEY");
     await expect(page.getByRole("option")).toHaveCount(2);
     await expect(page.getByText("No features match your search.", { exact: true })).toBeHidden();
+    const filters = page.locator(".map-explorer__filters").getByRole("button");
+    await expect(filters).toHaveText(["All types", "route", "Areas", "Points"]);
+    await expect(filters.first()).toHaveCSS("min-height", "32px");
+    await expectButtonLabels(filters);
     await page.getByRole("button", { name: "Areas", exact: true }).click();
     await expect(page.getByRole("button", { name: "Areas", pressed: true })).toBeVisible();
     await expect(page.getByRole("option")).toHaveCount(1);
@@ -89,6 +109,12 @@ for (const [layout, viewport] of Object.entries({ desktop: { width: 1000, height
     await expect(selection).toHaveText("area; callbacks: 1");
     await expect(page.getByRole("heading", { name: "Test area" })).toBeVisible();
     await expect(page.getByText("<b>Plain text</b>", { exact: true })).toBeVisible();
+    const reset = page.getByRole("button", { name: "Reset filters", exact: true });
+    const close = page.getByRole("complementary", { name: "Selected feature" }).getByRole("button");
+    await expect(close).toHaveAccessibleName("Close selected feature");
+    await expect(reset).toHaveCSS("width", "36px");
+    await expect(close).toHaveCSS("width", "32px");
+    await expectButtonLabels(reset.or(close));
     await page.getByRole("button", { name: "Reset filters" }).click();
     await expect(selection).toHaveText("Nothing selected; callbacks: 2");
     await expect(page.getByRole("heading", { name: "Test area" })).toHaveCount(0);
@@ -292,7 +318,12 @@ for (const explicit of [false, true]) {
     await expect(page.getByRole("heading", { name: "Test tree" })).toBeVisible();
     await expect(events).toHaveText('["tree"]');
 
-    await page.getByRole("button", { name: "Rename tree" }).click();
+    const rename = page.getByRole("button", { name: "Rename tree", exact: true });
+    const remove = page.getByRole("button", { name: "Remove tree", exact: true });
+    await expect(rename).toHaveText("Rename tree");
+    await expect(remove).toHaveText("Remove tree");
+    await expectButtonLabels(rename.or(remove));
+    await rename.click();
     await expect(page.getByRole("heading", { name: "Renamed tree" })).toBeVisible();
     await expect(active).toHaveText("Trees");
     await expect(count).toHaveText("1 results");
@@ -302,7 +333,7 @@ for (const explicit of [false, true]) {
     await search.press("Escape");
     await expect(events).toHaveText('["tree"]');
 
-    await page.getByRole("button", { name: "Remove tree" }).click();
+    await remove.click();
     await expect(page.getByRole("complementary", { name: "Selected feature" })).toHaveCount(0);
     await expect(events).toHaveText('["tree"]');
     await expect(active).toHaveText(explicit ? "Trees" : "All types");
@@ -341,6 +372,7 @@ test("the packed combobox uses the real list and keeps scroll fades, root sizing
   const root = page.locator(".map-explorer");
   await expect(root).toHaveCSS("height", "480px");
   await expect(root).toHaveCSS("max-width", "800px");
+  await expect(root).toHaveClass("map-explorer fixture-map");
   if (process.env.MAP_EXPLORER_TEST_REACT) {
     await expect(page.locator("html")).toHaveAttribute("data-react-version", process.env.MAP_EXPLORER_TEST_REACT);
   }

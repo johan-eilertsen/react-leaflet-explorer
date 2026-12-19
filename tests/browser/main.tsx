@@ -2,6 +2,8 @@ import { useState, version } from "react";
 import { createRoot } from "react-dom/client";
 import { MapExplorer, type MapExplorerFeature } from "react-leaflet-explorer";
 import "react-leaflet-explorer/styles.css";
+import { Button } from "./node_modules/react-leaflet-explorer/dist/components/ui/button.js";
+import "./fixture.css";
 
 const route: MapExplorerFeature = {
   type: "Feature",
@@ -27,8 +29,8 @@ const labelExample = "<b>Route label</b>";
 const labelFeatures = [{ ...route, properties: { ...route.properties, label: labelExample } }];
 const mapLabel = () => labelExample;
 const browseFeatures = [{ ...route, properties: { ...route.properties, label: "" } }];
-const pathOptions = () => ({ weight: 2.5, color: "#315c40" });
-const consumerSizing = { style: { height: 480, width: "100%", maxWidth: 800, "--map-explorer-surface": "#eaf6ef" } };
+const pathOptions = () => ({ weight: 2.5, color: "var(--map-explorer-line)" });
+const consumerSizing = { style: { height: 480, width: "100%", maxWidth: 800 } };
 const manyFeatures = Array.from({ length: 24 }, (_, index): MapExplorerFeature => ({
   ...route,
   properties: { ...route.properties, id: `route-${index}`, label: `Test route ${index + 1}` },
@@ -54,10 +56,10 @@ function UpdatingFixture() {
   const [selection, setSelection] = useState<string | null>(null);
   const [events, setEvents] = useState<(string | null)[]>([]);
   return <>
-    <button onClick={() => setFeatures([{
+    <Button type="button" onClick={() => setFeatures([{
       ...tree, properties: { ...tree.properties, label: "Renamed tree" },
-    }, bench])}>Rename tree</button>
-    <button onClick={() => { setFeatures([bench]); setSelection(null); }}>Remove tree</button>
+    }, bench])}>Rename tree</Button>
+    <Button type="button" onClick={() => { setFeatures([bench]); setSelection(null); }}>Remove tree</Button>
     <output aria-label="Selection events">{JSON.stringify(events)}</output>
     <MapExplorer
       features={features}
@@ -65,6 +67,7 @@ function UpdatingFixture() {
       selectedId={selection}
       onSelect={(id) => { setSelection(id); setEvents((prior) => [...prior, id]); }}
       ariaLabel="Test map"
+      className="fixture-map"
       tileUrl="/tiles/{z}/{x}/{y}.png"
       attribution="Test fixture"
       {...consumerSizing}
@@ -78,13 +81,14 @@ function Fixture() {
   const [calls, setCalls] = useState(0);
   const [visibleIds, setVisibleIds] = useState<string[]>([]);
   return <>
-    <button onClick={() => { setMounted(!mounted); setSelection(null); }}>Toggle map</button>
-    <button onClick={() => setSelection(null)}>Clear selection</button>
+    <Button type="button" onClick={() => { setMounted(!mounted); setSelection(null); }}>Toggle map</Button>
+    <Button type="button" onClick={() => setSelection(null)}>Clear selection</Button>
     <p role="status">{selection ?? "Nothing selected"}; callbacks: {calls}</p>
     {params.has("viewport") && <output aria-label="Visible IDs">{[...visibleIds].sort().join(", ")}</output>}
     {mounted && <MapExplorer
       features={scenarios}
       ariaLabel="Test map"
+      className="fixture-map"
       mode={browse ? "browse" : undefined}
       tileUrl="/tiles/{z}/{x}/{y}.png"
       attribution="Test fixture"

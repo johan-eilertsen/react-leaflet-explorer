@@ -1,6 +1,6 @@
 import { readFile, lstat } from 'node:fs/promises'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
-import { scan, ts } from './check-ui.mjs'
+import { enforce, scan, ts } from './check-ui.mjs'
 
 const root = process.cwd()
 const config = JSON.parse(await readFile('components.json', 'utf8'))
@@ -80,7 +80,10 @@ async function ordinaryFile(path) {
 
 const items = process.argv.slice(2)
 const uiFile = (name) => [`src/components/ui/${name}.tsx`, { type: 'registry:ui' }]
-const known = new Map(['select', 'combobox', 'table-controls', 'button', 'input', 'dialog', 'csp-provider'].map((name) => [name, [uiFile(name)]]))
+const known = new Map([
+  'select', 'combobox', 'table-controls', 'button', 'input', 'dialog', 'csp-provider',
+  'alert', 'card', 'badge', 'label', 'textarea', 'alert-dialog', 'menu', 'sheet', 'skeleton', 'popover', 'slider', 'tabs',
+].map((name) => [name, [uiFile(name)]]))
 known.set('list-controls', [
   ['src/components/assembly/list-controls.tsx', { type: 'registry:component', target: '@components/assembly/list-controls.tsx' }],
   uiFile('select'),
@@ -109,6 +112,4 @@ for (const item of new Set(items)) {
   }
 }
 
-const problems = await scan('.', { approved, uiDir })
-if (problems.length) throw new Error(problems.join('\n'))
-console.log(`Assembly ${release} source and UI checks passed.`)
+if (enforce(await scan('.', { approved, uiDir, authoring: false }))) console.log(`Assembly ${release} source and UI checks passed.`)

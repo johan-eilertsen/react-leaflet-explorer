@@ -17,13 +17,16 @@ Applications own data fetching, domain models, tile-provider credentials,
 mutations, history and destructive-action safeguards. Product-specific content
 can be supplied through `renderSelected` and `selectedActions`.
 
-Assembly UI v0.4.0 supplies the Combobox and Button wrappers around Base UI.
+Assembly UI v0.7.0 supplies the Combobox and Button wrappers around Base UI.
 Leaflet provides geographic rendering. The package-owned stylesheet and
 map-specific class names define the visual appearance. The wrappers use a
 private `cn` helper that passes only map-specific classes to the DOM, so host
 utility styles cannot activate the registry's default Tailwind classes. There
 are no Radix, cmdk, shadcn CLI or Tailwind runtime dependencies. The default
 stylesheet is complete and can be themed without replacing the component.
+Map-owned defaults live in a scoped `@layer tokens`; the separate use rules
+retain their normal cascade priority. Public `className` props are combined
+without the private registry filter, so application classes remain intact.
 
 MapExplorer owns search and type state and keeps the popup inside the map's
 theme boundary. The list uses Base UI's `render` composition to attach a ref to
@@ -32,11 +35,13 @@ its own toolbar without passing a ref through a registry function component.
 
 The public `MapExplorer` style prop belongs to the consumer. The root forwards
 it unchanged as the only member of the root attribute object. A separate
-build check enforces this exact boundary; the unchanged Assembly checker
-rejects explicit JSX `style` attributes and non-token layout spacing.
+build check enforces this exact boundary. The versioned Assembly checker
+rejects explicit JSX `style` attributes and non-token UI values in use rules.
 
 The build verifies installed component files and the MIT notices against the
-committed v0.4.0 snapshots before `tsc`. After emit, the two registry imports of
+committed v0.7.0 snapshots before `tsc`. The build check and its isolated parser
+lock are installed from the same release. Playwright uses its label probe on
+buttons in actual packaged map flows. After emit, the two registry imports of
 `cn` are resolved to the same package-relative ESM path. The package contains
 no consumer import aliases or registry tooling. Base UI remains external.
 
