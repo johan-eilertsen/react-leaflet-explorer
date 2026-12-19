@@ -1,4 +1,5 @@
 import { readFile, readdir } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -47,6 +48,48 @@ function sourceDiagnostics(path, text, approved, uiDir, authoring) {
   const relative = path.startsWith(`${uiDir}/`)
   if (relative && !approved) problems.push('1: unapproved UI primitive; look up the configured shadcn component first')
   const tree = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true)
+  let checker
+  if (text.includes('next/font/google')) {
+    const options = { noLib: true, noResolve: true, allowJs: true, jsx: ts.JsxEmit.Preserve }
+    const host = ts.createCompilerHost(options)
+    host.getSourceFile = (name) => name === path ? tree : undefined
+    host.fileExists = (name) => name === path
+    host.readFile = (name) => name === path ? text : undefined
+    checker = ts.createProgram([path], options, host).getTypeChecker()
+  }
+  const nextFontVariable = (node) => {
+    if (!checker || !ts.isPropertyAccessExpression(node) || node.name.text !== 'variable' || !ts.isIdentifier(node.expression)) return false
+    const declarations = checker.getSymbolAtLocation(node.expression)?.declarations
+    if (declarations?.length !== 1) return false
+    const declaration = declarations[0]
+    if (!ts.isVariableDeclaration(declaration) || !ts.isIdentifier(declaration.name) ||
+      !ts.isVariableDeclarationList(declaration.parent) || !(declaration.parent.flags & ts.NodeFlags.Const) ||
+      !ts.isVariableStatement(declaration.parent.parent) || declaration.parent.parent.parent !== tree) return false
+    const symbol = checker.getSymbolAtLocation(node.expression)
+    let mutable = false
+    const inspect = (part) => {
+      if (ts.isIdentifier(part) && part !== declaration.name && checker.getSymbolAtLocation(part) === symbol) {
+        const access = part.parent
+        const use = access.parent
+        if (!ts.isPropertyAccessExpression(access) || access.expression !== part || access.name.text !== 'variable' ||
+          ts.isDeleteExpression(use) || (ts.isBinaryExpression(use) && use.left === access &&
+          use.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && use.operatorToken.kind <= ts.SyntaxKind.LastAssignment) ||
+          ((ts.isPrefixUnaryExpression(use) || ts.isPostfixUnaryExpression(use)) &&
+          (use.operator === ts.SyntaxKind.PlusPlusToken || use.operator === ts.SyntaxKind.MinusMinusToken))) mutable = true
+      }
+      ts.forEachChild(part, inspect)
+    }
+    inspect(tree)
+    if (mutable) return false
+    const call = declaration.initializer
+    if (!call || !ts.isCallExpression(call) || !ts.isIdentifier(call.expression) || call.questionDotToken) return false
+    const imported = checker.getSymbolAtLocation(call.expression)?.declarations
+    if (imported?.length !== 1 || !ts.isImportSpecifier(imported[0]) || imported[0].isTypeOnly) return false
+    const clause = imported[0].parent.parent
+    const statement = clause.parent
+    return ts.isImportClause(clause) && !clause.isTypeOnly && ts.isImportDeclaration(statement) &&
+      ts.isStringLiteral(statement.moduleSpecifier) && statement.moduleSpecifier.text === 'next/font/google'
+  }
   const bindings = new Map()
   const imports = new Map()
   const cssModules = new Set()
@@ -119,12 +162,22 @@ function sourceDiagnostics(path, text, approved, uiDir, authoring) {
     const node = unwrap(candidate)
     if (!node || seen.has(node)) return Boolean(!node)
     const next = new Set(seen).add(node)
+    if (nextFontVariable(node)) return true
     const constant = valueOf(node)
     if (constant !== undefined) {
       for (const message of classDiagnostics(constant)) finding(node, message)
       return true
     }
     const check = (child, childMode = mode) => visitClasses(child, childMode, next)
+    if (ts.isTemplateExpression(node)) {
+      const literals = [node.head.text, ...node.templateSpans.map((part) => part.literal.text)]
+      if (node.templateSpans.some((part, index) =>
+        !nextFontVariable(unwrap(part.expression)) ||
+        ((index > 0 || literals[index]) && !/\s$/.test(literals[index])) ||
+        ((index < node.templateSpans.length - 1 || literals[index + 1]) && !/^\s/.test(literals[index + 1])))) return false
+      for (const literal of literals) for (const message of classDiagnostics(literal)) finding(node, message)
+      return true
+    }
     if (ts.isIdentifier(node)) {
       if (/^(?:undefined|null|false|true)$/.test(node.text)) return true
       return isForwardedClass(node) || approved && /^(?:className|positionerClassName|extra)$/.test(node.text) || bindings.has(node.text) && Boolean(bindings.get(node.text)) && check(bindings.get(node.text))
@@ -314,10 +367,16 @@ export async function scan(dir, policy) {
     const entries = (await readdir(folder, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))
     for (const entry of entries) {
       const path = folder === '.' ? entry.name : `${folder}/${entry.name}`
-      if (entry.isDirectory() && !ignoredDirectories.has(entry.name)) await visit(path)
+      if (entry.isDirectory() && entry.name !== 'node_modules' && !(resolve(folder) === resolve('.') && ignoredDirectories.has(entry.name))) await visit(path)
       else if (entry.isSymbolicLink()) problems.push(`${path}: symbolic links are not checked UI sources`)
       else if (entry.isFile() && sourceFile.test(path)) {
-        const result = uiDiagnostics(path, await readFile(path, 'utf8'), policy)
+        const bytes = await readFile(path)
+        if (/(?:^|\/)vendor\/shadcn-4\.(?:22|24)\.1\.css$/.test(path)) {
+          const digest = createHash('sha256').update(bytes).digest('hex')
+          if (digest !== '4c371f7a1ff5d219ae2f7ff28bd256b4346fd546fe46fbae22092e57db2f0fae') problems.push(`${path}: shadcn CSS source drift`)
+          continue
+        }
+        const result = uiDiagnostics(path, bytes.toString('utf8'), policy)
         problems.push(...result.problems.map((message) => `${path}:${message}`))
         advice.push(...result.advice.map((message) => `${path}:${message}`))
       }

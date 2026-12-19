@@ -324,7 +324,7 @@ Playwright stops it. `npm test` remains the fast unit-test command.
 
 ### Upgrade or roll back Assembly UI
 
-The build checks Assembly UI v0.7.0 before compiling. For an upgrade, pin the
+The build checks Assembly UI v0.7.2 before compiling. For an upgrade, pin the
 new `@assembly` URL in `components.json` and save the original published
 `build-check`, `button` and `combobox` JSON under `.assembly/<release>/`. Verify
 the files against the release before installing. Do not regenerate snapshots
@@ -333,7 +333,7 @@ from installed files. From a clean checkout, install the verified payloads
 
 ```sh
 for item in build-check button combobox; do
-  npm exec --yes --package=shadcn@4.24.1 -- shadcn add "./.assembly/v0.7.0/$item.json" --yes --overwrite || exit 1
+  npm exec --yes --package=shadcn@4.24.1 -- shadcn add "./.assembly/v0.7.2/$item.json" --yes --overwrite || exit 1
 done
 ```
 
