@@ -47,6 +47,11 @@ prints qualification evidence in the job log. This is advisory evidence, not a
 required bot-specific status or permission to merge. Ineligible, human and fork
 PRs remain on the ordinary manual owner path.
 
+The workflow starts after a successful CI run on a PR from this repository, or by
+manual dispatch with a PR number. Both use the workflow and policy from main.
+GitHub blocks pull_request_target by default in public repositories, so the
+workflow does not use that trigger.
+
 There is no write job, commit-status write, auto-merge arming, async merge
 request, activation variable, queue, scheduler or controller in this delivery.
 No repository settings or npm publishing workflow are changed. The published
