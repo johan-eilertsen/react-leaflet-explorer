@@ -1,3 +1,8 @@
+Følg fellesreglene i agent-skills (shared-agent-policy).
+Følg Johans stemme i SOUL.md og opplysningene i USER.md fra johan-eilertsen/agent-core.
+Bruk hele teksten hvis den allerede er gitt i økten. Ellers les den fra godkjent kilde innenfor gjeldende tilgang.
+Ikke kopier innholdet hit. Reglene under gjelder bare dette repoet.
+
 # react-leaflet-explorer
 
 Reusable, accessible React/Leaflet library for exploring GeoJSON features. Read
