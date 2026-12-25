@@ -191,8 +191,8 @@ test("browse mode can zoom, pan and leave fullscreen without selecting", async (
   await page.mouse.move(dragStart.x, dragStart.y);
   await page.mouse.down();
   await page.mouse.move(dragStart.x + 70, dragStart.y, { steps: 6 });
-  await page.mouse.up();
   await expect.poll(async () => (await pointBesideLine(page, 0)).x).toBeGreaterThan(midpoint.x + 30);
+  await page.mouse.up();
   await page.getByRole("button", { name: "Open map in fullscreen" }).click();
   await expect(page.getByRole("button", { name: "Exit fullscreen" })).toBeVisible();
   await page.getByRole("button", { name: "Exit fullscreen" }).click();
