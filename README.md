@@ -13,7 +13,7 @@ install only the dependencies it lacks.
 
 ```sh
 npm init -y
-npm install --save-exact react-leaflet-explorer@0.6.1 leaflet@1.9.4 react@19.3.1 react-dom@19.3.1
+npm install --save-exact react-leaflet-explorer@0.6.2 leaflet@1.9.4 react@19.3.1 react-dom@19.3.1
 npm install --save-exact -D vite@8.3.7 typescript@6.0.3 @types/react@19.3.0 @types/react-dom@19.3.0 @types/leaflet@1.9.22
 ```
 
@@ -280,13 +280,10 @@ The package no longer reserves `"all"` as an internal type-filter value.
 
 ## Source development
 
-The registry quick start uses the released `0.6.1` from source commit
-[`1e2e75d`](https://github.com/johan-eilertsen/react-leaflet-explorer/commit/1e2e75d7d00a80ecee625e32125a8b444a6e290e).
-The registry README is a snapshot from that release. This GitHub README and a
-locally packed checkout may be newer even when the manifest still says `0.6.1`.
-The alias keyboard fix and plain-text map labels from PRs #49 and #50, for
-example, are in the source tree but not in the registry tarball. Use the commit,
-not just the manifest version, to identify a local build.
+The registry quick start uses the released `0.6.2`. The registry README is a
+snapshot from that release. This GitHub README and a locally packed checkout
+may be newer even when the manifest still says `0.6.2`. Use the commit, not
+just the manifest version, to identify a local build.
 
 Use Node.js 24 or newer and run these checks from the source checkout:
 
