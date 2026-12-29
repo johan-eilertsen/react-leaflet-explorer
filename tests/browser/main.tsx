@@ -30,7 +30,6 @@ const labelFeatures = [{ ...route, properties: { ...route.properties, label: lab
 const mapLabel = () => labelExample;
 const browseFeatures = [{ ...route, properties: { ...route.properties, label: "" } }];
 const pathOptions = () => ({ weight: 2.5, color: "var(--map-explorer-line)" });
-const consumerSizing = { style: { height: 480, width: "100%", maxWidth: 800 } };
 const manyFeatures = Array.from({ length: 24 }, (_, index): MapExplorerFeature => ({
   ...route,
   properties: { ...route.properties, id: `route-${index}`, label: `Test route ${index + 1}` },
@@ -70,7 +69,6 @@ function UpdatingFixture() {
       className="fixture-map"
       tileUrl="/tiles/{z}/{x}/{y}.png"
       attribution="Test fixture"
-      {...consumerSizing}
     />
   </>;
 }
@@ -98,7 +96,6 @@ function Fixture() {
       mapLabel={params.has("labels") ? mapLabel : undefined}
       onViewportChange={params.has("viewport") ? setVisibleIds : undefined}
       onSelect={(id) => { setSelection(id); setCalls((count) => count + 1); }}
-      {...consumerSizing}
     />}
   </>;
 }
