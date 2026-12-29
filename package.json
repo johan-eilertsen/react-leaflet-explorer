@@ -1,6 +1,6 @@
 {
   "name": "react-leaflet-explorer",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "An opinionated, accessible React map explorer with search, filters, trackpad and touch support",
   "license": "MIT",
   "repository": {
@@ -52,6 +52,7 @@
     "leaflet": "1.9.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "tailwindcss": "4.3.5",
     "typescript": "7.1.2",
     "vite": "8.4.5",
     "vitest": "5.1.2"

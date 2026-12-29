@@ -1,9 +1,14 @@
 @layer tokens {
   .fixture-map {
+    --fixture-map-height: 480px;
+    --fixture-map-max-width: 800px;
     --fixture-map-surface: #eaf6ef;
   }
 }
 
 .fixture-map {
+  height: var(--fixture-map-height);
+  width: 100%;
+  max-width: var(--fixture-map-max-width);
   --map-explorer-surface: var(--fixture-map-surface);
 }

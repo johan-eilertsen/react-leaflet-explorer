@@ -1,5 +1,8 @@
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { readFile, lstat } from 'node:fs/promises'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { enforce, scan, ts } from './check-ui.mjs'
 
 const root = process.cwd()
@@ -84,9 +87,22 @@ const known = new Map([
   'select', 'combobox', 'table-controls', 'button', 'input', 'dialog', 'csp-provider',
   'alert', 'card', 'badge', 'label', 'textarea', 'alert-dialog', 'menu', 'sheet', 'skeleton', 'popover', 'slider', 'tabs',
 ].map((name) => [name, [uiFile(name)]]))
+known.set('picker-theme', [['src/styles/picker.css', { type: 'registry:file', target: '@ui/picker.css' }]])
 known.set('list-controls', [
   ['src/components/assembly/list-controls.tsx', { type: 'registry:component', target: '@components/assembly/list-controls.tsx' }],
   uiFile('select'),
+])
+known.set('filter-combobox', [uiFile('filter-combobox'), uiFile('combobox'), uiFile('button')])
+known.set('selection', [
+  ['src/components/assembly/selection.tsx', { type: 'registry:component', target: '@components/assembly/selection.tsx' }],
+  uiFile('table-controls'), uiFile('button'),
+])
+known.set('selection-filters', [
+  ['src/components/assembly/selection-filters.tsx', { type: 'registry:component', target: '@components/assembly/selection-filters.tsx' }],
+  uiFile('filter-combobox'), uiFile('combobox'), uiFile('input'), uiFile('menu'), uiFile('button'),
+])
+known.set('selection-comparison', [
+  ['src/components/assembly/selection-comparison.tsx', { type: 'registry:component', target: '@components/assembly/selection-comparison.tsx' }],
 ])
 const license = ['docs/registry-license.md', { type: 'registry:file', target: '@ui/assembly-license.md' }]
 if (!items.length || items.some((item) => !known.has(item))) {
@@ -112,4 +128,26 @@ for (const item of new Set(items)) {
   }
 }
 
-if (enforce(await scan('.', { approved, uiDir, authoring: false }))) console.log(`Assembly ${release} source and UI checks passed.`)
+const sources = []
+const styles = []
+if (enforce(await scan('.', { approved, uiDir, authoring: false }, (path, text) => sources.push([path, text]), (path, text) => styles.push([path, text])))) {
+  if (typeof config.tailwind?.css !== 'string' || !config.tailwind.css || config.tailwind.config) {
+    throw new Error('Set tailwind.css to a Tailwind 4 entry stylesheet in components.json and leave tailwind.config empty.')
+  }
+  const css = insideProject(resolve(root, config.tailwind.css))
+  await ordinaryFile(css).catch(() => { throw new Error(`Expected a regular Tailwind entry stylesheet: ${css}`) })
+  const optionalConfig = (path) => ordinaryFile(path).then(JSON.parse, (error) => {
+    if (error.code !== 'ENOENT') throw error
+  })
+  const routes = await optionalConfig('assembly.routes.json')
+  const reviews = await optionalConfig('assembly.controls.json')
+  if (reviews !== undefined && (!reviews || typeof reviews !== 'object' || Array.isArray(reviews))) throw new Error('Expected a review map in assembly.controls.json')
+  if (routes !== undefined && (!Array.isArray(routes) || !routes.length)) throw new Error('Expected an array of entry groups in assembly.routes.json')
+  const checker = fileURLToPath(new URL('./assembly-check/shadcn-lint.mjs', import.meta.url))
+  const lint = spawn(process.execPath, ['--import', checker, checker], { stdio: ['pipe', 'inherit', 'inherit'] })
+  lint.stdin.on('error', (error) => { if (error.code !== 'EPIPE') lint.kill() })
+  lint.stdin.end(JSON.stringify({ css, sources, styles, routes, reviews, paths: options.paths, base: options.baseUrl ?? options.pathsBasePath ?? root, approved: [...approved] }))
+  const [code] = await once(lint, 'close')
+  if (code !== 0) process.exitCode = 1
+  else console.log(`Assembly ${release} source and UI checks passed.`)
+}

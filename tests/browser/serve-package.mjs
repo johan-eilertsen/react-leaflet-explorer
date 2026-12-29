@@ -13,7 +13,7 @@ const tailwind = process.env.MAP_EXPLORER_TEST_TAILWIND === "1";
 const packed = JSON.parse(execFileSync("npm", [
   "pack", "--ignore-scripts", "--json", "--pack-destination", staging,
 ], { cwd: root, encoding: "utf8" }));
-const [artifact] = packed;
+const artifact = Array.isArray(packed) ? packed[0] : packed[manifest.name];
 if (typeof artifact?.filename !== "string") throw new Error("npm pack did not return an archive filename");
 
 writeFileSync(join(staging, "package.json"), JSON.stringify({

@@ -13,7 +13,7 @@ install only the dependencies it lacks.
 
 ```sh
 npm init -y
-npm install --save-exact react-leaflet-explorer@0.6.2 leaflet@1.9.4 react@19.3.1 react-dom@19.3.1
+npm install --save-exact react-leaflet-explorer@0.6.3 leaflet@1.9.4 react@19.3.1 react-dom@19.3.1
 npm install --save-exact -D vite@8.3.7 typescript@6.0.3 @types/react@19.3.0 @types/react-dom@19.3.0 @types/leaflet@1.9.22
 ```
 
@@ -280,9 +280,9 @@ The package no longer reserves `"all"` as an internal type-filter value.
 
 ## Source development
 
-The registry quick start uses the released `0.6.2`. The registry README is a
+The registry quick start uses the released `0.6.3`. The registry README is a
 snapshot from that release. This GitHub README and a locally packed checkout
-may be newer even when the manifest still says `0.6.2`. Use the commit, not
+may be newer even when the manifest still says `0.6.3`. Use the commit, not
 just the manifest version, to identify a local build.
 
 Use Node.js 24 or newer and run these checks from the source checkout:
@@ -321,7 +321,7 @@ Playwright stops it. `npm test` remains the fast unit-test command.
 
 ### Upgrade or roll back Assembly UI
 
-The build checks Assembly UI v0.7.2 before compiling. For an upgrade, pin the
+The build checks Assembly UI v0.14.0 before compiling. For an upgrade, pin the
 new `@assembly` URL in `components.json` and save the original published
 `build-check`, `button` and `combobox` JSON under `.assembly/<release>/`. Verify
 the files against the release before installing. Do not regenerate snapshots
@@ -330,7 +330,7 @@ from installed files. From a clean checkout, install the verified payloads
 
 ```sh
 for item in build-check button combobox; do
-  npm exec --yes --package=shadcn@4.24.1 -- shadcn add "./.assembly/v0.7.2/$item.json" --yes --overwrite || exit 1
+  npm exec --yes --package=shadcn@4.24.1 -- shadcn add "./.assembly/v0.14.0/$item.json" --yes --overwrite || exit 1
 done
 ```
 
@@ -362,3 +362,5 @@ Use [GitHub Issues](https://github.com/johan-eilertsen/react-leaflet-explorer/is
 MIT
 
 The browser checks use the installed Chrome channel with Chromium sandboxing explicitly enabled. Keep Chrome updated; updating the Playwright package alone does not update a downloaded browser engine.
+
+The Assembly checker uses the Tailwind 4 consumer entry in `tests/browser/assembly.css`. It combines the shipped stylesheet and fixture with Tailwind for utility resolution. The library ships plain CSS and does not require consumers to install Tailwind.

@@ -160,9 +160,107 @@ const paintClass = /^(?:(?:inset-)?ring(?:-offset)?|bg|text|(?:inset-)?shadow|dr
 const typeClass = /^(?:font(?:-stretch)?|leading|tracking|text)$/
 const dimensionHint = /^(?:length|size|number):/
 
+function withVariants(token, classes) {
+  const variants = splitClasses(token, /:/).slice(0, -1)
+  return classes.split(' ').map((name) => [...variants, name].join(':')).join(' ')
+}
+
+const paintTokens = { bg: 'background', border: 'border', 'ring-offset': 'background', ring: 'ring', 'inset-ring': 'ring', from: 'primary', via: 'muted', to: 'accent' }
+const simplePaintClass = /^(?:(?:inset-)?ring(?:-offset)?|bg|text|(?:inset-)?shadow|drop-shadow|fill|stroke|border(?:-[xytrblse])?|outline|decoration|accent|caret|from|via|to|divide)$/
+const sharedPaint = /^(?:background|foreground|primary(?:-foreground)?|secondary(?:-foreground)?|muted(?:-foreground)?|accent(?:-foreground)?|border|ring|input|destructive(?:-foreground)?|card(?:-foreground)?|popover(?:-foreground)?)$/
+const simpleSpacing = /^(-?)(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|ch|lh)?$/i
+const signedSpacingClass = /^(?:m[trblxyse]?|scroll-m[trblxyse]?|inset(?:-[xy])?|top|right|bottom|left|start|end|indent|translate(?:-[xyz])?)$/
+
+function plainPaint(value) {
+  return /^(?:#(?:[\da-f]{3}|[\da-f]{6})|[a-z]+)$/i.test(value)
+}
+
+function opacitySuffix(modifier) {
+  if (!modifier) return ''
+  const numeric = /^(?:\d+(?:\.\d+)?|\.\d+)$/
+  if (numeric.test(modifier) && Number(modifier) <= 100) return `/${modifier}`
+  const wrapped = /^\[(\d{0,3}(?:\.\d{1,4})?)(%?)\]$/.exec(modifier)
+  if (wrapped && numeric.test(wrapped[1])) {
+    const opacity = Number(wrapped[1]) * (wrapped[2] ? 1 : 100)
+    if (opacity <= 100) return `/${Number(opacity.toFixed(4))}`
+  }
+}
+
+function colorAdvice(base, modifier, prefix, property) {
+  const color = paintTokens[prefix] ?? (/^(?:border-|divide)/.test(prefix) ? 'border' : 'foreground')
+  const themeValue = `var(--color-${color})`
+  const opacity = opacitySuffix(modifier)
+  if (opacity === undefined) return { instruction: `Keep the opacity expression and variants; replace the raw paint with a theme value such as \`${themeValue}\`. Put the combined color and opacity in a theme token if the class cannot express both.` }
+  if (property) {
+    const raw = base.slice(property.length + 2, -1).replaceAll('_', ' ')
+    const propertyValue = property.startsWith('background') ? 'var(--color-background)' : themeValue
+    if ((colorProperty.test(property) || property === 'background') && plainPaint(raw)) return { example: `[${property}:${propertyValue}]` }
+    if (/gradient\(/i.test(raw)) return { instruction: `Keep the gradient layers, direction and stop positions; replace only the raw colors with theme values such as \`var(--color-primary)\`.` }
+    return { instruction: `Keep the property, variants, dimensions, offsets and layers, and preserve opacity; replace only the raw paint with a theme value such as \`${propertyValue}\`.` }
+  }
+  const arbitrary = /^[\w-]+-\[(.*)\]$/.exec(base)
+  const rawPaint = arbitrary?.[1].replace(/^color:/, '').replaceAll('_', ' ')
+  const namedPaint = base.startsWith(`${prefix}-`) ? base.slice(prefix.length + 1) : ''
+  if (simplePaintClass.test(prefix)) {
+    if (sharedPaint.test(namedPaint)) return { example: `${base}${opacity}` }
+    if (rawPaint ? plainPaint(rawPaint) : palette.test(namedPaint) || /^(?:black|white)$/.test(namedPaint)) {
+      return { example: `${prefix}-${color}${opacity}` }
+    }
+  }
+  return { instruction: `Keep the paint role, variants, opacity and any dimensions, layers or stop positions; replace only the raw paint with a theme value such as \`${themeValue}\`.` }
+}
+
+function spacingAdvice(base, modifier, prefix, property) {
+  if (/^(?:grid-(?:template|auto)-(?:columns|rows))$/.test(property) || /^(?:grid|auto)-(?:cols|rows)$/.test(prefix)) {
+    return { instruction: 'For the grid tracks, keep the template, track count and order, flexible tracks and functions; replace only the off-scale fixed length with a shared value such as `var(--spacing)`.' }
+  }
+  const negative = base.startsWith('-')
+  const raw = property ? base.slice(property.length + 2, -1) : /^-?[\w-]+-\[(.*)\]$/.exec(base)?.[1]
+  const simple = simpleSpacing.exec(raw ?? '')
+  const stack = prefix === 'space-y' ? 'flex flex-col gap-4' : prefix === 'space-x' ? 'flex gap-4' : undefined
+  if (!negative && !modifier && stack && (simple?.[1] === '' || /^space-[xy]-\d+$/.test(base))) {
+    return { example: stack, where: 'on the parent, using flex or grid' }
+  }
+  if (simple && !modifier && !stack) {
+    const sign = negative !== (simple[1] === '-') ? '-' : ''
+    if (property) return { example: `[${property}:${sign ? 'calc(var(--spacing)*-1)' : 'var(--spacing)'}]` }
+    if (!sign || signedSpacingClass.test(prefix)) return { example: `${sign}${prefix}-4` }
+  }
+  return { instruction: 'Keep the property or utility, variants, direction and layout structure; replace only off-scale lengths with a shared value such as `var(--spacing)`.' }
+}
+
+function classMessage(category, token, prefix, property) {
+  const utility = splitClasses(token, /:/).at(-1)
+  const important = utility.endsWith('!') || utility.startsWith('!')
+  const [base, modifier] = splitClasses(utility.replace(/^!|!$/g, ''), /\//)
+  const exampleAtUse = (example) => withVariants(token, example.split(' ').map((name) => `${name}${important ? '!' : ''}`).join(' '))
+  if (category === 'color') {
+    const { example, instruction } = colorAdvice(base, modifier, prefix, property)
+    const replacement = example ? `Use a token for the same paint role here, e.g. \`${exampleAtUse(example)}\`.` : instruction
+    return `local color overrides (${token}) bypass the theme. ${replacement} Re-run your build.`
+  }
+  if (category === 'spacing') {
+    const { example, where = 'here', instruction } = spacingAdvice(base, modifier, prefix, property)
+    const replacement = example ? `Use the shared scale ${where}, e.g. \`${exampleAtUse(example)}\`.` : instruction
+    return `local spacing overrides (${token}) bypass shared spacing. ${replacement} Re-run your build.`
+  }
+  return `use semantic tokens or the shared scale instead of local ${category} overrides (${token})`
+}
+
+const classChoices = { w: ['w-full', 'w-auto'], mt: ['mt-4', 'mt-2'], bg: ['bg-primary', 'bg-muted'], text: ['text-foreground', 'text-muted-foreground'] }
+
+export function staticClassMessage(fragment = '') {
+  const token = fragment.endsWith('-') ? splitClasses(fragment, /\s/).at(-1) ?? '' : ''
+  const prefix = splitClasses(token, /:/).at(-1)?.slice(0, -1)
+  const choices = Object.hasOwn(classChoices, prefix) ? classChoices[prefix].map((name) => withVariants(token, name)) : classChoices.w
+  return `this class expression is not statically checkable: Tailwind needs complete utility names in source. Choose explicit classes here using your condition, e.g. \`wide ? "${choices[0]}" : "${choices[1]}"\`. Re-run your build.`
+}
+
 export function classDiagnostics(text) {
-  const violations = new Set()
-  const report = (category, utility) => violations.add(`use semantic tokens or the shared scale instead of local ${category} overrides (${utility})`)
+  const violations = new Map()
+  const report = (category, token, prefix, property) => {
+    if (!violations.has(token)) violations.set(token, classMessage(category, token, prefix, property))
+  }
   for (const token of splitClasses(text, /\s/)) {
     const utility = splitClasses(token, /:/).at(-1).replace(/^[!-]+|!$/g, '')
     const arbitrary = /^([\w-]+)-([[(])(.*)[\])](?:\/(.*))?$/.exec(utility)
@@ -171,7 +269,7 @@ export function classDiagnostics(text) {
       const [, name, raw] = property
       const value = raw.replaceAll('_', ' ')
       const category = name.startsWith('--') && !/^var\(--[\w-]+\)$/.test(value) ? 'token' : valueViolation(name, value)
-      if (category) report(category, token)
+      if (category) report(category, token, undefined, name)
       continue
     }
     if (arbitrary) {
@@ -179,21 +277,21 @@ export function classDiagnostics(text) {
       let value = raw.replaceAll('_', ' ').replace(/^(?:length|size|number|color|family-name):/, '')
       if (opener === '(' && /^--_?[a-z][\w-]*$/i.test(value)) value = `var(${value})`
       const nodes = valueParser(value).nodes
-      if (rawColor(nodes)) report('color', token)
-      else if (spacingClass.test(prefix) && (!semanticMetric(nodes, /^(?:size|(?:min-|max-)?[wh]|basis|grid-|auto-)/.test(prefix) ? 'size' : 'spacing') || modifier)) report('spacing', token)
+      if (rawColor(nodes)) report('color', token, prefix)
+      else if (spacingClass.test(prefix) && (!semanticMetric(nodes, /^(?:size|(?:min-|max-)?[wh]|basis|grid-|auto-)/.test(prefix) ? 'size' : 'spacing') || modifier)) report('spacing', token, prefix)
       else if (typeClass.test(prefix) && (prefix !== 'text' || dimensionHint.test(raw) || /^(?:[-+.\d]|calc\(|clamp\(|min\(|max\()/.test(value) && !/^var/.test(value))) {
         if (!semanticMetric(nodes, 'typography') || modifier) report('typography', token)
       } else if (paintClass.test(prefix) && !semanticColorValue(nodes) &&
         !(prefix === 'bg' && semanticPaint(nodes)) &&
-        !(/^(?:stroke|border|outline|ring|decoration)$/.test(prefix) && /^(?:\d*\.)?\d+(?:px)?$/.test(value))) report('color', token)
+        !(/^(?:stroke|border|outline|ring|decoration)$/.test(prefix) && /^(?:\d*\.)?\d+(?:px)?$/.test(value))) report('color', token, prefix)
       else if (prefix === 'text' && modifier && !/^\d+(?:\.\d+)?$/.test(modifier)) report('typography', token)
       continue
     }
     const match = /^(.+?)-((?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|mauve|olive|mist|taupe)-\d{2,3}(?:\/.*)?|(?:white|black)(?:\/.*)?)$/.exec(utility)
-    if (match && paintClass.test(match[1]) && (palette.test(match[2]) || /^(?:white|black)/.test(match[2]))) report('color', token)
+    if (match && paintClass.test(match[1]) && (palette.test(match[2]) || /^(?:white|black)/.test(match[2]))) report('color', token, match[1])
     const [base, modifier] = splitClasses(utility, /\//)
-    if (modifier && /^\[|^\(/.test(modifier)) report(base.startsWith('text-') ? 'typography' : 'color', token)
-    if (/^space-[xy]-/.test(utility)) report('spacing', token)
+    if (/^space-[xy]-/.test(utility)) report('spacing', token, utility.slice(0, 7))
+    if (modifier && /^\[|^\(/.test(modifier)) report(base.startsWith('text-') ? 'typography' : 'color', token, base.split('-').slice(0, -1).join('-'))
   }
-  return [...violations]
+  return [...violations.values()]
 }
