@@ -87,6 +87,8 @@ const known = new Map([
   'select', 'combobox', 'table-controls', 'button', 'input', 'dialog', 'csp-provider',
   'alert', 'card', 'badge', 'label', 'textarea', 'alert-dialog', 'menu', 'sheet', 'skeleton', 'popover', 'slider', 'tabs',
 ].map((name) => [name, [uiFile(name)]]))
+known.set('interface-standard', ['portfolio.css', 'table-filter.css', 'navbar.mjs', 'check-interface.mjs'].map(name =>
+  [`standard/${name}`, { type: 'registry:file', target: `@ui/${name}` }]))
 known.set('picker-theme', [['src/styles/picker.css', { type: 'registry:file', target: '@ui/picker.css' }]])
 known.set('list-controls', [
   ['src/components/assembly/list-controls.tsx', { type: 'registry:component', target: '@components/assembly/list-controls.tsx' }],
@@ -99,7 +101,7 @@ known.set('selection', [
 ])
 known.set('selection-filters', [
   ['src/components/assembly/selection-filters.tsx', { type: 'registry:component', target: '@components/assembly/selection-filters.tsx' }],
-  uiFile('filter-combobox'), uiFile('combobox'), uiFile('input'), uiFile('menu'), uiFile('button'),
+  uiFile('filter-combobox'), uiFile('combobox'), uiFile('menu'), uiFile('button'),
 ])
 known.set('selection-comparison', [
   ['src/components/assembly/selection-comparison.tsx', { type: 'registry:component', target: '@components/assembly/selection-comparison.tsx' }],
