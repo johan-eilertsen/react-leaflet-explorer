@@ -303,6 +303,12 @@ stylesheet to the temporary fixture only; the package never imports it.
 If Playwright cannot find Chrome, run the install command again. These are
 source checkout checks; the registry quick start does not require Playwright.
 
+The browser suite uses one worker and a shared fixture server on port 3112.
+On macOS outside GitHub Actions, Playwright reserves one of two slots shared
+with other local suites using the same setup. This also applies with `CI=1`.
+If both slots are busy, the suite waits up to ten minutes. Running with
+`--workers=2` is rejected on a local Mac.
+
 The browser command builds the package, creates a local npm tarball without
 publishing, installs it in a fresh fixture with exact React, React DOM and
 Leaflet versions, and serves its public exports without a consumer alias or
