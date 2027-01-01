@@ -94,18 +94,24 @@ known.set('list-controls', [
   ['src/components/assembly/list-controls.tsx', { type: 'registry:component', target: '@components/assembly/list-controls.tsx' }],
   uiFile('select'),
 ])
-known.set('filter-combobox', [uiFile('filter-combobox'), uiFile('combobox'), uiFile('button')])
+known.set('filter-combobox', [uiFile('filter-combobox'), uiFile('tabs'), uiFile('combobox'), uiFile('button')])
 known.set('selection', [
   ['src/components/assembly/selection.tsx', { type: 'registry:component', target: '@components/assembly/selection.tsx' }],
   uiFile('table-controls'), uiFile('button'),
 ])
 known.set('selection-filters', [
   ['src/components/assembly/selection-filters.tsx', { type: 'registry:component', target: '@components/assembly/selection-filters.tsx' }],
-  uiFile('filter-combobox'), uiFile('combobox'), uiFile('menu'), uiFile('button'),
+  uiFile('filter-combobox'), uiFile('tabs'), uiFile('combobox'), uiFile('menu'), uiFile('button'),
 ])
 known.set('selection-comparison', [
   ['src/components/assembly/selection-comparison.tsx', { type: 'registry:component', target: '@components/assembly/selection-comparison.tsx' }],
 ])
+const assemblyFile = name => [`src/components/assembly/${name}.tsx`, { type: 'registry:component', target: `@components/assembly/${name}.tsx` }]
+known.set('data-table', [assemblyFile('data-table'), ...known.get('selection'), ...known.get('selection-filters')])
+known.set('choice-fields', [uiFile('choice-fields'), ...known.get('label')])
+known.set('fields', [assemblyFile('fields'), ...known.get('input'), ...known.get('label')])
+known.set('page-states', [assemblyFile('page-states'), ...known.get('button'), ...known.get('dialog'), ...known.get('skeleton')])
+known.set('explorer', [assemblyFile('explorer'), ...known.get('button')])
 const license = ['docs/registry-license.md', { type: 'registry:file', target: '@ui/assembly-license.md' }]
 if (!items.length || items.some((item) => !known.has(item))) {
   throw new Error(`Choose installed Assembly items: ${[...known.keys()].join(', ')}.`)

@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { checkInterface } from "../../src/components/ui/check-interface.mjs";
 import { buttonLabelProblems } from "../../scripts/check-button-labels.mjs";
 
 const tile = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a4LsAAAAASUVORK5CYII=", "base64");
@@ -25,6 +26,15 @@ async function pointBesideLine(page: Page, offset: number) {
     return { x: middle.x - dy / size * distance, y: middle.y + dx / size * distance };
   }, offset);
 }
+
+test("the interface check rejects an undersized mobile field", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/tiles/**", (route) => route.fulfill({ contentType: "image/png", body: tile }));
+  await page.goto("/");
+  await expect(page.getByRole("combobox")).toBeVisible();
+  await page.addStyleTag({ content: ".map-explorer input { font-size: 12px !important }" });
+  await expect(checkInterface(page, { filters: 0, tables: 0 })).rejects.toThrow(/mobile-input-size/);
+});
 
 test("the packed component selects beside a thin line, rejects misses and cleans up on remount", async ({ page }) => {
   const errors: string[] = [];
@@ -85,8 +95,14 @@ for (const [layout, viewport] of Object.entries({ desktop: { width: 1000, height
     const mapButtons = root.getByRole("button", { name: /^(?:Zoom in|Zoom out|Open map in fullscreen)$/ });
     await expect(mapButtons).toHaveCount(3);
     await expectButtonLabels(mapButtons);
+    await checkInterface(page, { filters: 0, tables: 0, roles: { background: "#eeeee8", ring: "#2346a2" } });
+    const field = root.locator(".map-explorer__search");
+    await expect(field).toHaveCSS("background-color", "rgb(238, 238, 232)");
+    await expect(field).toHaveCSS("min-height", "44px");
+    await expect(root.locator(".map-explorer__fullscreen")).toHaveCSS("background-color", "rgb(234, 246, 239)");
     await search.click();
     await expect(search).toBeFocused();
+    await expect(field).toHaveCSS("outline-color", "rgb(35, 70, 162)");
     await search.fill("absent");
     await expect(page.getByText("No features match your search.", { exact: true }).first()).toBeVisible();
     await expect(page.getByRole("option")).toHaveCount(0);

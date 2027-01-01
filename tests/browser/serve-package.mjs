@@ -33,6 +33,7 @@ execFileSync("npm", ["install", "--ignore-scripts", "--no-audit", "--strict-peer
   cwd: staging,
   stdio: "inherit",
 });
+copyFileSync(join(root, "src/components/ui/portfolio.css"), join(staging, "portfolio.css"));
 for (const file of ["index.html", "main.tsx", "fixture.css"]) {
   copyFileSync(join(root, "tests/browser", file), join(staging, file));
 }

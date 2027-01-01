@@ -17,7 +17,7 @@ Applications own data fetching, domain models, tile-provider credentials,
 mutations, history and destructive-action safeguards. Product-specific content
 can be supplied through `renderSelected` and `selectedActions`.
 
-Assembly UI v0.15.0 supplies the Combobox and Button wrappers around Base UI.
+Assembly UI v0.17.0 supplies the Combobox and Button wrappers around Base UI.
 Leaflet provides geographic rendering. The package-owned stylesheet and
 map-specific class names define the visual appearance. The wrappers use a
 private `cn` helper that passes only map-specific classes to the DOM, so host
@@ -39,11 +39,14 @@ build check enforces this exact boundary. The versioned Assembly checker
 rejects explicit JSX `style` attributes and non-token UI values in use rules.
 
 The build verifies installed component files and the MIT notices against the
-committed v0.15.0 snapshots before `tsc`. The build check and its isolated parser
-lock are installed from the same release. Playwright uses its label probe on
-buttons in actual packaged map flows. After emit, the two registry imports of
-`cn` are resolved to the same package-relative ESM path. The package contains
-no consumer import aliases or registry tooling. Base UI remains external.
+committed v0.17.0 snapshots before `tsc`. The interface-standard payload
+supplies the host theme and browser check for the packed fixture. Its root
+styles are opt-in and stay out of the library bundle. The build check and
+its isolated parser lock are installed from the same release. Playwright
+uses its label probe on buttons in actual packaged map flows. After emit,
+the two registry imports of `cn` are resolved to the same package-relative
+ESM path. The package contains no consumer import aliases or registry
+tooling. Base UI remains external.
 
 ## Distribution
 

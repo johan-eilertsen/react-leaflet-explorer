@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { MapExplorer, type MapExplorerFeature } from "react-leaflet-explorer";
 import "react-leaflet-explorer/styles.css";
 import { Button } from "./node_modules/react-leaflet-explorer/dist/components/ui/button.js";
+import "./portfolio.css";
 import "./fixture.css";
 
 const route: MapExplorerFeature = {

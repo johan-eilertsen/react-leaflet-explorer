@@ -1,0 +1,56 @@
+@layer theme {
+  :root {
+    --background: #eeeee8;
+    --foreground: #212421;
+    --card: #fffefb;
+    --card-foreground: var(--foreground);
+    --popover: var(--card);
+    --popover-foreground: var(--foreground);
+    --primary: var(--foreground);
+    --primary-foreground: var(--card);
+    --secondary: #e1e2da;
+    --secondary-foreground: var(--foreground);
+    --muted: #f1f0ec;
+    --muted-foreground: #5c6059;
+    --accent: #e9ede4;
+    --accent-foreground: var(--foreground);
+    --signal: #be321d;
+    --destructive: var(--signal);
+    --destructive-foreground: var(--card);
+    --border: #bbbbb4;
+    --input: #73756e;
+    --ring: #2346a2;
+    --radius: .5rem;
+    --font-mono: "IBM Plex Mono", monospace;
+    --font-display: Newsreader, Georgia, serif;
+    --control-height: max(44px, 2.8rem);
+    --font-body: var(--font-mono);
+    --success: #346345;
+    --success-foreground: #ffffff;
+    --warning: #8a540b;
+    --warning-foreground: #ffffff;
+    --info: #35557c;
+    --info-foreground: #ffffff;
+    --selected: var(--primary);
+    --selected-foreground: var(--primary-foreground);
+    --disabled: var(--muted);
+    --disabled-foreground: var(--muted-foreground);
+    --field: var(--muted);
+    --space-related: .5rem;
+    --space-section: 1.5rem;
+    --icon-size: 1.125rem;
+    --control-height-sm: 1.75rem;
+    --control-height-default: 2rem;
+    --control-height-lg: 2.25rem;
+    --body-size: 1rem;
+    --meta-size: .8125rem;
+    --heading-size: 1.5rem;
+    --motion-fast: 120ms;
+    --motion-standard: 180ms;
+    --motion-panel: 220ms;
+    --filter-gap: var(--space-related);
+    --filter-row-gap: .25rem;
+    --filter-leading: 1.35;
+    --label-size: var(--meta-size);
+  }
+}
