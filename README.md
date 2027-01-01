@@ -317,6 +317,10 @@ line-hit widths, mount cleanup, and zoom, pan and fullscreen in browse mode. It 
 search, type filtering, multipart results, selection and reset on desktop and
 a narrow viewport, using synthetic polygon, point and line features. The
 scroll-fade and reset-focus tests verify the real list and search input.
+The browser fixture loads the pinned Assembly UI v0.17.0 default theme
+(`portfolio.css`) as a host stylesheet. The package keeps its CSS scoped to
+the map. It inherits the host's semantic color roles and supports map-specific
+overrides. The interface check expects no collection tables or table filters.
 The Assembly label probe checks accessible names, line count and clipping
 for map controls and fixture actions at the points where people use them. The
 fixture uses the installed Button without adding a public Button export. Browse
@@ -327,16 +331,16 @@ Playwright stops it. `npm test` remains the fast unit-test command.
 
 ### Upgrade or roll back Assembly UI
 
-The build checks Assembly UI v0.15.0 before compiling. For an upgrade, pin the
+The build checks Assembly UI v0.17.0 before compiling. For an upgrade, pin the
 new `@assembly` URL in `components.json` and save the original published
-`build-check`, `button` and `combobox` JSON under `.assembly/<release>/`. Verify
+`build-check`, `interface-standard`, `button` and `combobox` JSON under `.assembly/<release>/`. Verify
 the files against the release before installing. Do not regenerate snapshots
 from installed files. From a clean checkout, install the verified payloads
 (substitute the new version when upgrading):
 
 ```sh
-for item in build-check button combobox; do
-  npm exec --yes --package=shadcn@4.24.1 -- shadcn add "./.assembly/v0.15.0/$item.json" --yes --overwrite || exit 1
+for item in build-check button combobox interface-standard; do
+  npm exec --yes --package=shadcn@4.24.1 -- shadcn add "./.assembly/v0.17.0/$item.json" --yes --overwrite || exit 1
 done
 ```
 

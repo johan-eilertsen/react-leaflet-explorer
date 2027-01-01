@@ -34,7 +34,7 @@
     "./styles.css": "./dist/styles.css"
   },
   "scripts": {
-    "build": "node scripts/check-assembly.mjs combobox button && node scripts/check-root-style.mjs && rm -rf dist && tsc -p tsconfig.json && node scripts/resolve-assembly-imports.mjs && cp src/styles.css dist/styles.css",
+    "build": "node scripts/check-assembly.mjs combobox button interface-standard && node scripts/check-root-style.mjs && rm -rf dist && tsc -p tsconfig.json && node scripts/resolve-assembly-imports.mjs && cp src/styles.css dist/styles.css",
     "test": "vitest run src",
     "test:browser": "npm run build && playwright test",
     "check": "npm run test && npm run build",
@@ -59,7 +59,7 @@
   },
   "dependencies": {
     "@base-ui/react": "1.10.0",
-    "@tabler/icons-react": "3.59.0",
+    "@tabler/icons-react": "3.64.0",
     "@types/geojson": "7946.0.16",
     "class-variance-authority": "0.7.1"
   },

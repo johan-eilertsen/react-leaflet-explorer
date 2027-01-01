@@ -24,7 +24,7 @@ function ComboboxInput({ className, ...props }: ComboboxPrimitive.Input.Props) {
   return (
     <ComboboxPrimitive.Input
       data-slot="combobox-input"
-      className={partClasses("h-full w-full min-w-0 flex-1 bg-transparent px-2.5 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed", className)}
+      className={partClasses("h-full w-full min-w-0 flex-1 bg-transparent px-2.5 text-base/5 md:not-any-pointer-coarse:text-sm outline-none placeholder:text-sm placeholder:text-muted-foreground disabled:cursor-not-allowed", className)}
       {...props}
     />
   )

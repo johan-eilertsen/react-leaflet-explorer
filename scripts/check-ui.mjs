@@ -11,7 +11,7 @@ if (ts.version !== '6.0.3') throw new Error('Install the isolated parser: npm ci
 
 const catalogPrimitives = new Set([
   'alert', 'alert-dialog', 'badge', 'button', 'card', 'combobox', 'csp-provider', 'dialog',
-  'filter-combobox', 'input', 'label', 'menu', 'popover', 'select', 'sheet', 'skeleton', 'slider', 'table-controls', 'tabs', 'textarea',
+  'choice-fields', 'filter-combobox', 'input', 'label', 'menu', 'popover', 'select', 'sheet', 'skeleton', 'slider', 'table-controls', 'tabs', 'textarea',
 ].map((name) => `src/components/ui/${name}.tsx`))
 const ignoredDirectories = new Set(['.assembly', '.git', '.next', '.registry-build', '.turbo', '.vite', 'coverage', 'dist', 'node_modules', 'out', 'playwright-report', 'test-results'])
 export const sourceFile = /\.(?:[cm]?[jt]s|[jt]sx|css)$/
@@ -322,6 +322,12 @@ function sourceDiagnostics(path, text, approved, uiDir, authoring) {
     const tag = tagName(node)
     const native = /^[a-z]/.test(tag) && !node.tagName.getText(tree).includes('.')
     const role = valueOf(initializer(namedAttr(node, 'role')))
+    if (!approved && ['filter-dialog', 'table-filter-dialog'].includes(valueOf(initializer(namedAttr(node, 'data-slot'))))) {
+      finding(node, 'keep all criteria inside the table combobox')
+    }
+    if (tag === 'table' && valueOf(initializer(namedAttr(node, 'data-filterable'))) === 'true') {
+      finding(node, 'use DataTable or mark the container holding both the filter and table')
+    }
     if (!approved && native) {
       if (nativeFields.test(tag)) finding(node, 'use a shared primitive instead of a native form field')
       if (nativeControls.test(tag)) finding(node, `use a shared primitive instead of a native ${tag}`)
